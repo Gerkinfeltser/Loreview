@@ -1,6 +1,6 @@
-# SkyrimNet event view
+# 📜 Loreview · for SkyrimNet
 
-A cleaner page for reading what SkyrimNet's NPCs say, think and remember.
+A cleaner page for reading what SkyrimNet's NPCs say, think and remember, in your browser or over the game. An unofficial add-on: not made by the SkyrimNet team.
 
 ## TL;DR
 
@@ -11,7 +11,8 @@ A cleaner page for reading what SkyrimNet's NPCs say, think and remember.
 - **🔍 Filter and 🔦 find:** by NPC name or any words, in both columns, with ▲ ▼ to step through the matches.
 - **Timeline:** the whole playthrough by place, with the sun's day and night; click to jump.
 - **Long playthroughs:** opens with the latest 2,000 lines drawn and draws more as you scroll back, so a 15,000-line playthrough opens in about 2 seconds.
-- **Read-only, nothing to install** but Python: one small helper (`serve.py`, standard library only) and one HTML page. Nothing writes to the game, SkyrimNet or its files.
+- **🎮 In game:** with Magelight UI, the same page opens over the game on F7.
+- **Read-only, one mod to install** plus Python: a small helper (`serve.py`, standard library only) and one HTML page. Nothing writes to the game, SkyrimNet or its files; the one file it writes is your own copy of its settings.
 
 ![The page with 🔄️ on, at the Bannered Mare: the player's own turns striped in blue beside Fridda's and Jenassa's replies, 📌 markers with dashed connectors to their cards, a ⏪ card folding 10 cards from play a loaded save took back, and two 👁️ views of the tavern, the second with the picture the page kept while the live view was open](media/context-column.jpg)
 
@@ -22,14 +23,14 @@ A cleaner page for reading what SkyrimNet's NPCs say, think and remember.
 It's alpha software: it reads SkyrimNet's files and never writes to them, but expect rough edges and things that change between versions.
 
 1. Install [Python 3](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** on the installer's first screen. Nothing else is needed.
-2. On the [Releases page](https://github.com/Gerkinfeltser/SkyrimNet_EventViewer/releases), download **Source code (zip)** from the newest release and unzip it anywhere (it doesn't go in your Skyrim or MO2 folders). Or `git clone` it: `main` is the newest release, `dev` the work after it (untested).
+2. On the [Releases page](https://github.com/Gerkinfeltser/SkyrimNet_EventViewer/releases), download **Loreview-<version>.zip** and install it like any mod: drag it into MO2 (or onto Vortex's Mods page) and enable it. It holds two folders: `Loreview/`, the helper and the page, and `Magelight/Loreview/`, the in-game view. Releases before v0.2.0 have only the source zip. From the source (`git clone`; `main` is the newest release, `dev` the work after it), `python serve.py --package` makes the mod zip in `dist/`.
 3. Play with SkyrimNet at least once, so it has written its data, then follow *Running it* below. The helper finds your SkyrimNet folder by itself; if it doesn't, list the folder under `skyrimnet:` in `config.yaml`.
 
-If double-clicking `sn-eventview.bat` says Python was not found, or opens the Microsoft Store, Python isn't installed or isn't on PATH: install it again with the PATH option ticked, then open a new window.
+If double-clicking `loreview.bat` says Python was not found, or opens the Microsoft Store, Python isn't installed or isn't on PATH: install it again with the PATH option ticked, then open a new window.
 
 ## Running it
 
-Double-click `sn-eventview.bat`. It starts a small helper on <http://localhost:8791/> and opens the page in your browser. Close the window to stop it.
+Double-click `loreview.bat` in the mod's `Loreview` folder (in MO2: right-click the mod, *Open in Explorer*, then `Loreview`; with Vortex: Skyrim's `Data\Loreview`). It starts a small helper on <http://localhost:8791/> and opens the page in your browser. Close the window to stop it.
 
 From a terminal: `python serve.py` (Python 3, standard library only). Options:
 
@@ -39,19 +40,17 @@ From a terminal: `python serve.py` (Python 3, standard library only). Options:
 | `python serve.py --no-browser` | Don't open a browser tab |
 | `python serve.py --check` | Self-test against the real folder |
 | `python serve.py --types` | List every event type with counts, for `config.yaml` |
-| `python serve.py --magelight[=<mod folder>]` | Build the in-game view as a mod, see below |
+| `python serve.py --package` | Make the mod zip, `dist/Loreview-<version>.zip` |
 
 Opening `index.html` straight from disk also works for the live game, but without history, memories, older prompts or `config.yaml`. The page says so where those would be. `?host=http://…:8080` points it at another SkyrimNet server.
 
 ### In game, with Magelight UI
 
-With [Magelight UI](https://github.com/Severause/MagelightUI) (1.9.0 or newer) the page opens over the game on **F7**:
+With [Magelight UI](https://github.com/Severause/MagelightUI) (1.9.0 or newer), press **F7** in game: the page opens over the game, F7 or Esc closes it. Keep `loreview.bat` running while you play for history, memories, pictures and your settings; without it the in-game page is live-only and says so in History's box.
 
-1. Double-click `sn-eventview-magelight.bat`. It makes the mod *SNEventView-Magelight* in the mods folder of the MO2 install whose SkyrimNet you played last: `Magelight/SNEventView/`, a manifest and a copy of the page. Nothing else is touched.
-2. In MO2, press F5 to refresh and tick *SNEventView-Magelight*.
-3. Keep serve.py running while you play (`sn-eventview.bat`), and press F7 in game.
+Magelight opens its pages from the mod's folder and won't let them load `localhost:8791`, so the in-game page asks serve.py by address, and serve.py answers it because it comes from Magelight's own browser (Ultralight). Websites can't pass for that browser, so they still get nothing. When the in-game page first connects, serve.py's window says *In-game view connected*.
 
-Magelight opens its pages from the mod folder and won't let them load `localhost:8791`, so the copy fetches history, memories, pictures and `config.yaml` from serve.py by address instead. Any website could send serve.py the same kind of request, so the copy carries a random key, kept next to serve.py in `magelight.key`, and serve.py lets a page read its answers only with that key. Without serve.py running, the in-game page is live-only and says so in History's box. Run it again after updating the viewer: it keeps the key. ☰ shows the key (🎮 *In game*). To use another key than F7, set `hotkey=` in `magelight.ini` (made by the first build, next to serve.py), run it again and restart the game. Updates don't touch that file. It finds the mods folder in MO2's own settings (`ModOrganizer.ini`), also when you moved it. Not using MO2 (Vortex, or a manual install)? The .bat builds it next to the viewer instead, in `magelight-mod/`, and packs it as `SNEventView-Magelight.zip`: drag the zip onto Vortex's Mods page, or copy the `Magelight` folder from `magelight-mod/` into Skyrim's `Data` folder. Do that again after updating the viewer. To build somewhere else: `python serve.py --magelight=<new folder>`.
+☰ shows the key (🎮 *In game*). To use another one, copy `Magelight/Loreview/manifest.json` from the mod to the same place in MO2's overwrite (or a mod that loads after this one), change `"hotkey"` in the copy, and restart the game: Magelight reads its mods once, at start. Updating the mod leaves your copy alone.
 
 ## The page
 
@@ -151,13 +150,13 @@ IntelEngine's social events ("Fridrika met with Katla", "Domba told Assur a rumo
 - Text size − / +: make all the page's text smaller or larger, 70% to 160%
 - Column width − / +: the context column's share of the window, 25% to 60% (40% at first)
 - Sky wave − / +: how strongly the timeline's day and night wave shows, 0% (hidden) to 100%
-- About SNEventViewer: the version and author (linked to GitHub), what the page is, whether the helper is serving it (or it was opened from disk, live only), where its data comes from, and a link to this README
+- About 📜 Loreview: the version and author (linked to GitHub), what the page is, whether the helper is serving it (or it was opened from disk, live only), where its data comes from, and a link to this README
 
 Toggles are remembered by the browser. Every toggle's tooltip ends with its default, such as *(default: off)*.
 
 ## config.yaml
 
-Reload the page after editing (`serve.py` tells the browser to check for a newer page and config.yaml on every load; only OmniSight pictures are cached). Only read when the page comes from `serve.py`.
+Yours is `SKSE/Plugins/Loreview/config.yaml` beside SkyrimNet's own folder (in MO2: overwrite; serve.py's window names it). serve.py copies the default there on its first run and reads that copy from then on, so updating the mod leaves your changes alone, as with SkyrimNet's own settings. Reload the page after editing (`serve.py` tells the browser to check for a newer page and config.yaml on every load; only OmniSight pictures are cached). Only read when the page comes from `serve.py`. `skyrimnet:` is read from the default next to serve.py as well, for a SkyrimNet folder it doesn't find by itself.
 
 ```yaml
 skyrimnet:                  # SkyrimNet folders the helper doesn't find by itself (restart the helper)
@@ -217,12 +216,9 @@ What changed so far: [CHANGELOG.md](CHANGELOG.md).
 | File | |
 |---|---|
 | `index.html` | the page: markup, style and script in one file, built with DOM nodes only (no `innerHTML`) |
-| `serve.py` | the read-only helper: static files plus `/local/*` JSON routes, bound to 127.0.0.1 only (all addresses with `lan: yes`); answers only requests addressed to localhost, or to an IP address with `lan: yes` |
-| `sn-eventview.bat` | double-click launcher |
-| `sn-eventview-magelight.bat` | double-click: builds the in-game Magelight mod |
-| `magelight.key` | made by `--magelight`: the in-game page's key (not in git) |
-| `magelight.ini` | made by `--magelight`: your in-game view's hotkey (not in git, so updates keep it) |
-| `config.yaml` | LAN access, hide list and right-column groups |
+| `serve.py` | the helper, read-only but for your settings copy: static files plus `/local/*` JSON routes, bound to 127.0.0.1 only (all addresses with `lan: yes`); answers only requests addressed to localhost, or to an IP address with `lan: yes` |
+| `loreview.bat` | double-click launcher |
+| `config.yaml` | the default settings: LAN access, hide list and right-column groups (yours is the copy beside SkyrimNet's folder) |
 | `CHANGELOG.md` | what changed, by version and date |
 | `LICENSE` | MIT (the line icons are Lucide's, ISC licence) |
 

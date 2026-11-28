@@ -1,5 +1,7 @@
-# sn-eventview settings. Reload the page after editing.
-# Read only when the page is opened through serve.py (http://localhost:8791).
+# 📜 Loreview settings. Reload the page after editing.
+# This is the default. On its first run serve.py copies it to SKSE/Plugins/Loreview/config.yaml beside SkyrimNet's own
+# folder (in MO2: overwrite) and reads that copy from then on: edit that one, and updates leave it alone.
+# Read only when the page is opened through serve.py (http://localhost:8791, or in game).
 
 # lan: yes = other devices on your network (or Tailscale) can open the page too, at http://<this PC's IP>:8791/.
 # Anyone who can reach this PC can then read your dialogue, memories and diaries. Restart the helper after changing it.

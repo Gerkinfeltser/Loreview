@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SkyrimNet Event View</title>
+<title>Loreview · for SkyrimNet</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📜</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -410,7 +410,7 @@
       <div class="step" data-step="cw" title="Width of the context column, as a share of the window">Column width <button title="Narrower">−</button><span></span><button title="Wider">+</button></div>
       <div class="step" data-step="sky" title="How strongly the timeline's day and night wave shows (0% hides it)">Sky wave <button title="Fainter">−</button><span></span><button title="Stronger">+</button></div>
       <div class="sep" id="mlight" hidden></div>
-      <label class="sep" id="aboutbtn" title="What this page is, where its data comes from">About SNEventViewer</label>
+      <label class="sep" id="aboutbtn" title="What this page is, where its data comes from">About 📜 Loreview</label>
     </div>
   </details>
 </header>
@@ -419,7 +419,7 @@
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
 <aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 SkyrimNet event view</b><span class="ver">version 0.1.0 alpha</span><span class="x" title="Close">×</span></div>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.1.0 alpha</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/SkyrimNet_EventViewer" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -432,11 +432,10 @@
 // Reads the same feed as the SkyrimNet dashboard's Home page. ?host=… overrides the server.
 const HOST = new URLSearchParams(location.search).get("host")
   || (location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? location.origin + "/sn" : "http://127.0.0.1:8080");
-// In game (a Magelight view, opened from its mod folder): serve.py --magelight fills in KEY, and the page reads
-// serve.py at 127.0.0.1:8791 with it. local() gives the address of a serve.py file or route, here or there.
-const KEY = "";
-const SERVE = KEY && !location.protocol.startsWith("http") ? "http://127.0.0.1:8791" : "";
-const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}${u.includes("?") ? "&" : "?"}key=${KEY}` : u;
+// In game (a Magelight view, opened from the mod's folder in Magelight's Ultralight browser) the page reads serve.py
+// at 127.0.0.1:8791, which answers that browser only. local() gives the address of a serve.py file or route, here or there.
+const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
+const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}` : u;
 const POLL_COUNT = 50, POLL_MS = 1500; // recent-events never returns more than 50, so it's only for updates
 
 // The whole current playthrough, in pages of 100 (the most /events?api=list gives at once). Used for the first load.
@@ -2655,7 +2654,7 @@ async function poll(g) {
   timer = setTimeout(() => poll(g), POLL_MS);
 }
 
-// Under serve.py (http://localhost:8791, or in game with a KEY while serve.py runs) older playthroughs can be picked from the menu.
+// Under serve.py (http://localhost:8791, or in game in Magelight while serve.py runs) older playthroughs can be picked from the menu.
 let LOCAL = location.protocol.startsWith("http");
 const MODLISTS = LOCAL || SERVE ? fetch(local("/local/modlists")).then(r => r.json()).then(mls => (LOCAL = true, mls)) : Promise.reject(new Error("opened from disk"));
 // Two kinds of history: the conversation log (every line ever said, by real day; survives loading older saves)
@@ -2708,13 +2707,12 @@ async function fillHistory() {
   $("pt").replaceChildren(live, dbs, conv); // playthroughs first, the long list of days after
   return list;
 }
-// ☰ "🎮 In game": the hotkey of the Magelight mod sn-eventview-magelight.bat built, and where to change it
-MODLISTS.then(() => fetch(local("/local/magelight"))).then(r => r.json()).then(m => {
-  const how = `To change it: set hotkey= in ${m.ini}, run sn-eventview-magelight.bat again, then restart the game.`;
-  $("mlight").textContent = !m.built ? "🎮 In game: run sn-eventview-magelight.bat"
-    : `🎮 In game: ${m.hotkey || m.ini_hotkey}` + (m.hotkey && m.ini_hotkey !== m.hotkey ? ` (${m.ini_hotkey} after the next build)` : "");
-  $("mlight").title = !m.built ? "Opens this page over the game with Magelight UI: the .bat makes the mod in MO2, see the README."
-    : `The key that opens this page over the game (Magelight UI).${m.mod ? ` Mod: ${m.mod}.` : ""} ${how}`;
+// ☰ "🎮 In game": the key that opens the Magelight view, from the manifest the game sees, and how to change it
+MODLISTS.then(() => fetch(local("/local/hotkey"))).then(r => r.json()).then(m => {
+  if (!m.hotkey) return; // not installed as the mod (a copy of the repository)
+  $("mlight").textContent = `🎮 In game: ${m.hotkey}`;
+  $("mlight").title = `The key that opens Loreview over the game (Magelight UI). To change it, copy ${m.manifest}`
+    + (m.copy && m.copy !== m.manifest ? ` to ${m.copy}` : "") + ", change hotkey in the copy, and restart the game.";
   $("mlight").hidden = false;
 }).catch(() => {}); // opened from disk, or an older serve.py
 MODLISTS.then(async mls => {

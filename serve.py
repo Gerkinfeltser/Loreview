@@ -1,25 +1,23 @@
-"""Local helper for the SkyrimNet event view: serves the page plus SkyrimNet's on-disk history.
+"""📜 Loreview, for SkyrimNet: serves the page plus SkyrimNet's on-disk history.
 
     python serve.py [SkyrimNet folder]      then open http://localhost:8791
 
 Without a folder it finds SkyrimNet folders itself (see find_modlists, and "skyrimnet:" in config.yaml). The page picks one by name
 (ml=<name>, never a path); without ml, the one SkyrimNet wrote to last, which is the game running now.
 
-Reads, never writes:
+Reads, never writes (its one file of its own: your config.yaml, see user_config):
   data/SkyrimNet-*.db          one SQLite database per playthrough (the events table)
   logs/openrouter_input*.log   prompts sent to the model (SkyrimNet rotates these, so only the last few files exist)
   logs/openrouter_output*.log  the model's responses, joined to prompts by request id
   <MO2 instance>/profiles/*/saves/*.ess, Documents/My Games/Skyrim*/Saves/*.ess   the game's saves (their headers only)
 """
 import glob
-import hmac
 import http.server
 import ipaddress
 import json
 import mimetypes
 import os
 import re
-import secrets
 import sqlite3
 import struct
 import sys
@@ -53,115 +51,70 @@ def host_ok(host):
         return False
 
 
-# The in-game page (a Magelight view, opened from the mod's folder, so its origin is null) reads this server only with
-# the key serve.py --magelight baked into its copy. Any website can send a null origin too, so the origin alone proves
-# nothing. Websites can't read the key: this server never answers them with an Access-Control-Allow-Origin header.
-KEY_FILE = os.path.join(HERE, "magelight.key")
-LOOSE_MOD = os.path.join(HERE, "magelight-mod")  # where --magelight builds without MO2 (then zipped for Vortex)
-INI_FILE = os.path.join(HERE, "magelight.ini")  # your in-game view's settings: not in the download, so updates keep it
-INI_DEFAULT = """; Your in-game view's settings. Not part of the download, so updating the viewer keeps them.
-; After a change: run sn-eventview-magelight.bat again, then restart the game (Magelight reads its mods once, at start).
-
-; hotkey: opens and closes the view. A key name such as F7, F8 or Home.
-hotkey=F7
-"""
+# The in-game page is a Magelight view: Magelight opens it from its mod folder (origin null) in its Ultralight browser.
+# A website can send a null origin too (from a sandboxed frame), but not Ultralight's User-Agent: a browser lets a page
+# set that header only after asking this server first (a CORS preflight), and this server never says yes. So the
+# Access-Control-Allow-Origin header, which lets a page read an answer, goes only to that pair.
+SEEN = set()  # browsers that asked from a page with no origin, each told once in the window
 
 
-def ini_values(text):
-    """name=value lines of a small .ini; ; and # start comments."""
-    return dict(re.findall(r"^[ \t]*(\w+)[ \t]*=[ \t]*([^;#\r\n]*?)[ \t]*(?:[;#].*)?$", text, re.M))
+def allow_origin(origin, agent):
+    return origin if (origin == "null" or origin.startswith("file:")) and "Ultralight/" in agent else None
 
 
-def magelight_key():
-    try:
-        with open(KEY_FILE, encoding="utf-8") as f:
-            return f.read().strip()
-    except OSError:
-        return ""
+ROOT = os.path.dirname(HERE)  # installed as a mod: the mod's folder, with Loreview/ (this) and Magelight/Loreview/
+MANIFEST = os.path.join("Magelight", "Loreview", "manifest.json")
+SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md", "CHANGELOG.md", "LICENSE")
 
 
-def allow_origin(key, origin, real):
-    """The Access-Control-Allow-Origin a request gets: none without ?key= (as before), the in-game page's own origin
-    (null, or file:// in some browsers) with the right one. A wrong key, or one while none is installed, is refused."""
-    if not key:
-        return None
-    if not real or not hmac.compare_digest(key.encode(), real.encode()):
-        raise PermissionError("wrong key")
-    return origin if origin == "null" or origin.startswith("file:") else None
-
-
-def install_magelight(mod):
-    """Builds the in-game view as a mod folder for MO2: <mod>/Magelight/SNEventView/, a manifest (hotkey from
-    magelight.ini) and a copy of index.html with the key baked in. Writes only there and magelight.key/.ini next to
-    this script. Run it again after
-    updating the viewer; it keeps the key, so a copy already in game keeps working."""
-    mod = os.path.abspath(mod)
-    if os.path.isdir(mod) and set(os.listdir(mod)) - {"Magelight", "meta.ini"}:  # meta.ini: MO2's own
-        sys.exit(f"{mod} holds other files. Give a new folder in MO2's mods folder, e.g. <MO2>/mods/SNEventView-Magelight")
-    if not os.path.isfile(INI_FILE):
-        with open(INI_FILE, "w", encoding="utf-8") as f:
-            f.write(INI_DEFAULT)
-    with open(INI_FILE, encoding="utf-8") as f:
-        hotkey = ini_values(f.read()).get("hotkey") or "F7"
-    key = magelight_key()
-    if not key:
-        key = secrets.token_urlsafe(24)
-        with open(KEY_FILE, "w", encoding="utf-8") as f:
-            f.write(key)
+def package():
+    """dist/Loreview-<version>.zip, one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
+    Loreview/ the viewer (this script, the page, the default config.yaml, loreview.bat)."""
+    import zipfile
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         page = f.read()
-    marker = 'const KEY = "";'
-    assert page.count(marker) == 1, "index.html: no KEY line to fill in"
     version = (re.search(r"version (\d+\.\d+\.\d+)", page) or [None, "0.0.0"])[1]
-    out = os.path.join(mod, "Magelight", "SNEventView")
-    os.makedirs(os.path.join(out, "views", "viewer"), exist_ok=True)
-    with open(os.path.join(out, "views", "viewer", "index.html"), "w", encoding="utf-8") as f:
-        f.write(page.replace(marker, f'const KEY = "{key}";'))
-    manifest = {"modId": "SNEventView", "name": "SkyrimNet event view", "version": version, "minHost": "1.9.0", "network": "loopback",
-                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": hotkey}}}
-    with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
-    print(f"Magelight view written to {out}\nOnce it's enabled, keep serve.py running while you play and press {hotkey} in game."
-          f"\nChange the hotkey in {INI_FILE}, then run this again.")
+    manifest = {"modId": "Loreview", "name": "Loreview", "version": version, "minHost": "1.9.0", "network": "loopback",
+                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7"}}}
+    out = os.path.join(HERE, "dist", f"Loreview-{version}.zip")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("Magelight/Loreview/manifest.json", json.dumps(manifest, indent=2))
+        z.writestr("Magelight/Loreview/views/viewer/index.html", page)
+        for name in SHIPPED:
+            z.write(os.path.join(HERE, name), "Loreview/" + name)
+    return out
 
 
-def mo2_mods(sn):
-    """The mods folder of the MO2 instance a SkyrimNet folder belongs to: its ModOrganizer.ini's mod_directory, or for
-    a folder found without one (<instance>/overwrite/SKSE/Plugins/SkyrimNet) <instance>/mods; None when it isn't MO2's."""
-    known = MO2_MODS.get(os.path.normcase(os.path.normpath(sn)))
-    if known:
-        return known
-    parts = os.path.normpath(sn).split(os.sep)
-    return os.path.join(os.sep.join(parts[:-4]), "mods") if len(parts) > 4 and parts[-4].lower() == "overwrite" else None
+def user_config(sn):
+    """Your config.yaml: SKSE/Plugins/Loreview/config.yaml beside SkyrimNet's own folder, so in MO2's overwrite (or
+    the game's Data folder), where SkyrimNet and other mods keep their settings. Updating the mod leaves it alone."""
+    return os.path.join(os.path.dirname(os.path.normpath(sn)), "Loreview", "config.yaml")
 
 
-def magelight_info():
-    """For ☰: the in-game hotkey the built mod has (the default MO2 place only) and the one magelight.ini asks for."""
-    try:
-        with open(INI_FILE, encoding="utf-8") as f:
-            want = ini_values(f.read()).get("hotkey") or "F7"
-    except OSError:
-        want = None  # never built: no ini yet
-    mods = MODLISTS and mo2_mods(folder())
-    has = None
-    for mod in ([os.path.join(mods, "SNEventView-Magelight")] if mods else []) + [LOOSE_MOD]:
-        try:
-            with open(os.path.join(mod, "Magelight", "SNEventView", "manifest.json"), encoding="utf-8") as f:
-                has = json.load(f)["views"]["viewer"]["hotkey"]
-            break
-        except (OSError, ValueError, KeyError):
-            pass
-    if not has:
-        mod = None
-    return {"built": bool(magelight_key()), "hotkey": has, "ini_hotkey": want, "ini": INI_FILE, "mod": mod}
+CONFIG = None  # your config.yaml once the SkyrimNet being played is known; until then and without one, the default
 
 
 def config_text():
-    try:
-        with open(os.path.join(HERE, "config.yaml"), encoding="utf-8") as f:
-            return f.read()
-    except OSError:
-        return ""
+    for p in (CONFIG, os.path.join(HERE, "config.yaml")):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return f.read()
+        except (OSError, TypeError):
+            pass
+    return ""
+
+
+def ingame_hotkey():
+    """For ☰: the in-game view's hotkey, from the manifest the game sees. A copy in overwrite (or Data) wins over the mod's."""
+    over = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(folder()))), MANIFEST) if MODLISTS else None
+    for p in (over, os.path.join(ROOT, MANIFEST)):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return {"hotkey": json.load(f)["views"]["viewer"]["hotkey"], "manifest": p, "copy": over}
+        except (OSError, TypeError, ValueError, KeyError):
+            pass
+    return {"hotkey": None}
 
 
 def config_list(text, key):
@@ -193,9 +146,6 @@ def mo2_dir(ini, key, default):
         return v or None
     base = get("base_directory") or os.path.dirname(ini)
     return os.path.normpath((get(key) or "%BASE_DIR%/" + default).replace("%BASE_DIR%", base))
-
-
-MO2_MODS = {}  # SkyrimNet folder (normcase) -> its MO2 instance's mods folder, filled by find_modlists
 
 
 def game_folders():
@@ -257,11 +207,7 @@ def find_modlists():
                 for p in glob.glob(f"{d}:/*/ModOrganizer.ini") + glob.glob(f"{d}:/*/*/ModOrganizer.ini")]
         inis += glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "ModOrganizer", "*", "ModOrganizer.ini"))
         found = config_list(config_text(), "skyrimnet")
-        for ini in inis:
-            o = mo2_dir(ini, "overwrite_directory", "overwrite")
-            if o:
-                found.append(os.path.join(o, "SKSE", "Plugins", "SkyrimNet"))
-                MO2_MODS[os.path.normcase(os.path.normpath(found[-1]))] = mo2_dir(ini, "mod_directory", "mods")
+        found += [os.path.join(o, "SKSE", "Plugins", "SkyrimNet") for o in (mo2_dir(i, "overwrite_directory", "overwrite") for i in inis) if o]
         found += [os.path.join(g, "SKSE", "Plugins", "SkyrimNet") for g in game_folders()]
         found += [p for d in drives for p in glob.glob(f"{d}:/Modlists/*/overwrite/SKSE/Plugins/SkyrimNet")]  # no readable ModOrganizer.ini
     paths, seen = [], set()
@@ -275,7 +221,6 @@ def find_modlists():
 
 
 MODLISTS = find_modlists()
-LAN = bool(re.search(r"^lan:\s*['\"]?(yes|true|on)\b", config_text(), re.M | re.I))  # config.yaml: also listen on the network
 
 
 def newest_db_time(sn):
@@ -292,6 +237,12 @@ def folder(ml=""):
     if ml not in MODLISTS:  # a name from /local/modlists, never a path
         raise ValueError("unknown modlist")
     return MODLISTS[ml]
+
+
+CONFIG = MODLISTS and user_config(folder())  # beside the SkyrimNet being played (or played last)
+if config_list(config_text(), "skyrimnet"):  # your config.yaml names SkyrimNet folders: look again with them
+    MODLISTS = find_modlists()  # ponytail: CONFIG stays beside the first pass's live folder
+LAN = bool(re.search(r"^lan:\s*['\"]?(yes|true|on)\b", config_text(), re.M | re.I))  # config.yaml: also listen on the network
 
 
 def modlists():
@@ -733,10 +684,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_error(403, "Open this page as http://localhost:8791/ (or by IP address with lan: yes in config.yaml)")
         u = urlparse(self.path)
         q = parse_qs(u.query)
-        try:
-            self.cors = allow_origin(q.get("key", [""])[0], self.headers.get("Origin", ""), magelight_key())
-        except PermissionError:
-            return self.send_error(403, "Wrong key: run python serve.py --magelight=<mod folder> again")
+        origin, agent = self.headers.get("Origin", ""), self.headers.get("User-Agent", "")
+        self.cors = allow_origin(origin, agent)
+        if origin in ("null", "file://") and agent not in SEEN:  # once per browser: shows in the window what asked
+            SEEN.add(agent)
+            print(("In-game view connected: " if self.cors else "Not answered, a page opened from disk in: ") + agent, flush=True)
+        if u.path == "/config.yaml":  # yours (beside SkyrimNet's folder) or the default
+            body = config_text().encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/yaml; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         if u.path.startswith("/sn/"):  # SkyrimNet's read-only calls the page makes, for a page on another device
             path, api = u.path[3:], q.get("api", [""])[0]
             if not LAN or (path, api) not in SN_CALLS:
@@ -793,7 +752,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                "/local/omnisight": lambda: omnisight(sn(), arg("db"), arg("day")),
                "/local/diary": lambda: diary(sn(), arg("db"), arg("day")),
                "/local/saves": lambda: saves(sn(), arg("db"), arg("day")),
-               "/local/magelight": lambda: magelight_info()}.get(u.path)
+               "/local/hotkey": lambda: ingame_hotkey()}.get(u.path)
         if not api:
             return super().do_GET()
         try:
@@ -821,23 +780,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    mod = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--magelight=")), None)
-    if mod or "--magelight" in sys.argv:
-        mods = not mod and MODLISTS and mo2_mods(folder())  # no folder given: the MO2 install played last
-        mo2 = bool(mods and os.path.isdir(mods))
-        if mo2:
-            mod = os.path.join(mods, "SNEventView-Magelight")
-        loose = not mod  # no MO2: build next to the viewer, plus a zip to install with Vortex or by hand
-        install_magelight(mod or LOOSE_MOD)
-        if mo2:
-            print("In MO2: press F5 (refresh), then tick SNEventView-Magelight in the left pane.")
-        elif loose:
-            import shutil
-            z = shutil.make_archive(os.path.join(HERE, "SNEventView-Magelight"), "zip", LOOSE_MOD)
-            print(f"No MO2 found, so it's packed as {z}. Install it one of two ways:\n"
-                  f"  Vortex: drag the zip onto the Mods page, then enable and deploy it.\n"
-                  f"  By hand: copy the Magelight folder from {LOOSE_MOD} into Skyrim's Data folder.\n"
-                  "Do this again after updating the viewer.")
+    if "--package" in sys.argv:  # the mod zip for a release
+        print(package())
         sys.exit(0)
     assert MODLISTS, "no SkyrimNet folder found: list yours under skyrimnet: in config.yaml, or pass one as an argument"
     SN = folder()
@@ -911,12 +855,6 @@ if __name__ == "__main__":
         assert folder_name(r"E:\MO2\mods\SN data\SKSE\Plugins\SkyrimNet") == "SN data"
         assert folder_name(r"D:\Steam\Skyrim Special Edition\Data\SKSE\Plugins\SkyrimNet") == "Skyrim Special Edition"
         assert folder_name(r"E:\Saves\MyGame\SkyrimNet") == "MyGame"
-        assert mo2_mods(r"D:\Modlists\ADT\overwrite\SKSE\Plugins\SkyrimNet") == os.path.normpath(r"D:\Modlists\ADT\mods")
-        assert ini_values(INI_DEFAULT) == {"hotkey": "F7"}
-        mi = magelight_info()
-        assert set(mi) == {"built", "hotkey", "ini_hotkey", "ini", "mod"} and (mi["hotkey"] is None) == (mi["mod"] is None)
-        print(f"magelight: built {mi['built']}, hotkey {mi['hotkey']} (ini {mi['ini_hotkey']}), mod {mi['mod']}")
-        assert ini_values("hotkey = F8  ; mine\n# hotkey=F9\nx=") == {"hotkey": "F8", "x": ""}
         import tempfile
         with tempfile.TemporaryDirectory() as t:  # MO2 folders moved in its settings, and left at their defaults
             ini = os.path.join(t, "ModOrganizer.ini")
@@ -927,20 +865,24 @@ if __name__ == "__main__":
             with open(ini, "w", encoding="utf-8") as f:
                 f.write("[Settings]\n")
             assert mo2_dir(ini, "mod_directory", "mods") == os.path.join(t, "mods")
-        assert mo2_mods(r"D:\Steam\Skyrim Special Edition\Data\SKSE\Plugins\SkyrimNet") is None  # not MO2: --magelight needs a folder
         assert host_ok("localhost:8791") and host_ok("127.0.0.1:8791") and host_ok("[::1]:8791")
         assert no_cache("/") and no_cache("/config.yaml") and no_cache("/local/events?db=x") and not no_cache("/local/shot?name=a.png") and not no_cache("/local/savepic?file=a.ess")
         assert not host_ok("evil.example:8791") and not host_ok("") and host_ok("192.168.1.5:8791") == LAN
-        # the in-game page (origin null) may read answers only with the key --magelight baked into it
-        assert allow_origin("", "null", "k3y") is None and allow_origin("", "https://evil.example", "k3y") is None  # no key: as before
-        assert allow_origin("k3y", "null", "k3y") == "null" and allow_origin("k3y", "file://", "k3y") == "file://"
-        assert allow_origin("k3y", "https://evil.example", "k3y") is None  # the key only opens the page's own origin
-        for key, real in (("wrong", "k3y"), ("k3y", ""), ("k3", "k3y")):  # wrong, none installed, a prefix
-            try:
-                allow_origin(key, "null", real)
-                raise AssertionError(f"key {key!r} accepted against {real!r}")
-            except PermissionError:
-                pass
+        # only Magelight's page (no origin, Ultralight browser) may read answers from outside this server's own page
+        ul = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/615.1.18.100.1 (KHTML, like Gecko) Ultralight/2.0.0 Version/16.4.1 Safari/615.1.18.100.1"
+        chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+        assert allow_origin("null", ul) == "null" and allow_origin("file://", ul) == "file://"
+        assert allow_origin("null", chrome) is None  # a website's sandboxed frame, or this page opened from disk in a browser
+        assert allow_origin("https://evil.example", ul) is None and allow_origin("", ul) is None and allow_origin("", chrome) is None
+        assert user_config(r"D:\Modlists\ADT\overwrite\SKSE\Plugins\SkyrimNet") == os.path.normpath(r"D:\Modlists\ADT\overwrite\SKSE\Plugins\Loreview\config.yaml")
+        assert user_config("E:/Steam/Skyrim/Data/SKSE/Plugins/SkyrimNet/") == os.path.normpath("E:/Steam/Skyrim/Data/SKSE/Plugins/Loreview/config.yaml")
+        hk = ingame_hotkey()
+        print(f"in game: hotkey {hk['hotkey']}; your settings {CONFIG}")
+        import zipfile
+        with zipfile.ZipFile(package()) as z:  # the mod: the in-game view and the viewer, nothing else
+            names = set(z.namelist())
+            assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {"Loreview/" + n for n in SHIPPED}, names
+            assert json.loads(z.read("Magelight/Loreview/manifest.json"))["network"] == "loopback"
         assert AUTO_SAVE.match("Autosave2_A5DA4D24_0_44_Solitude_000007_20261127015759_1_1.ess") and AUTO_SAVE.match("Quicksave0_x.ess")
         assert not AUTO_SAVE.match("omega-c.ess") and not AUTO_SAVE.match("Save1_DB837310_0_42_Whiterun_000001_20261125231926_1_1.ess")
         assert MENU_SAVE.match("Save12_DB837310_0_42_Whiterun") and not MENU_SAVE.match("Saves-before-boss")
@@ -974,7 +916,12 @@ if __name__ == "__main__":
         sys.exit(0)
     server = http.server.ThreadingHTTPServer(("0.0.0.0" if LAN else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
     url = f"http://localhost:{PORT}/"
-    print(f"SkyrimNet event view: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})\nClose this window to stop it.")
+    if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
+        import shutil
+        os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+        shutil.copyfile(os.path.join(HERE, "config.yaml"), CONFIG)
+    print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})\nClose this window to stop it.")
+    print(f"Your settings: {CONFIG or os.path.join(HERE, 'config.yaml')}")
     if LAN:
         print(f"lan: yes in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (LAN or Tailscale address)")
     if "--no-browser" not in sys.argv:
