@@ -67,12 +67,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # installed: the
 DEFAULT_CONFIG = next((p for p in (os.path.join(HERE, n) for n in ("config.default.yaml", "config.yaml")) if os.path.isfile(p)), os.path.join(HERE, "config.yaml"))
 MANIFEST = os.path.join("Magelight", "Loreview", "manifest.json")
 SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md", "CHANGELOG.md", "LICENSE")
+PACKED = {"config.yaml": "SKSE/Plugins/Loreview/config.default.yaml", "loreview.bat": "loreview.bat"}  # the rest: SKSE/Plugins/Loreview/
 
 
 def package():
     """dist/Loreview-<version>.zip, one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
-    SKSE/Plugins/Loreview/ the viewer (this script, the page, config.default.yaml, loreview.bat), where SkyrimNet and
-    other mods keep theirs. MO2 takes a mod with an SKSE folder as valid without asking."""
+    SKSE/Plugins/Loreview/ the viewer (this script, the page, config.default.yaml), where SkyrimNet and
+    other mods keep theirs, and loreview.bat at the top to start it. MO2 takes a mod with an SKSE folder as valid."""
     import zipfile
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         page = f.read()
@@ -85,7 +86,7 @@ def package():
         z.writestr("Magelight/Loreview/manifest.json", json.dumps(manifest, indent=2))
         z.writestr("Magelight/Loreview/views/viewer/index.html", page)
         for name in SHIPPED:
-            z.write(os.path.join(HERE, name), "SKSE/Plugins/Loreview/" + ("config.default.yaml" if name == "config.yaml" else name))
+            z.write(os.path.join(HERE, name), PACKED.get(name, "SKSE/Plugins/Loreview/" + name))
     return out
 
 
@@ -884,7 +885,7 @@ if __name__ == "__main__":
         import zipfile
         with zipfile.ZipFile(package()) as z:  # the mod: the in-game view and the viewer, nothing else
             names = set(z.namelist())
-            assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {"SKSE/Plugins/Loreview/" + n.replace("config.yaml", "config.default.yaml") for n in SHIPPED}, names
+            assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {PACKED.get(n, "SKSE/Plugins/Loreview/" + n) for n in SHIPPED}, names
             assert json.loads(z.read("Magelight/Loreview/manifest.json"))["network"] == "loopback"
         assert AUTO_SAVE.match("Autosave2_A5DA4D24_0_44_Solitude_000007_20261127015759_1_1.ess") and AUTO_SAVE.match("Quicksave0_x.ess")
         assert not AUTO_SAVE.match("omega-c.ess") and not AUTO_SAVE.match("Save1_DB837310_0_42_Whiterun_000001_20261125231926_1_1.ess")

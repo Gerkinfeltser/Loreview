@@ -23,14 +23,14 @@ A cleaner page for reading what SkyrimNet's NPCs say, think and remember, in you
 It's alpha software: it reads SkyrimNet's files and never writes to them, but expect rough edges and things that change between versions.
 
 1. Install [Python 3](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** on the installer's first screen. Nothing else is needed.
-2. On the [Releases page](https://github.com/Gerkinfeltser/SkyrimNet_EventViewer/releases), download **Loreview-<version>.zip** and install it like any mod: drag it into MO2 (or onto Vortex's Mods page) and enable it. It holds `SKSE/Plugins/Loreview/`, the helper and the page (where SkyrimNet and other mods keep theirs), and `Magelight/Loreview/`, the in-game view. Releases before v0.2.0 have only the source zip. From the source (`git clone`; `main` is the newest release, `dev` the work after it), `python serve.py --package` makes the mod zip in `dist/`.
+2. On the [Releases page](https://github.com/Gerkinfeltser/SkyrimNet_EventViewer/releases), download **Loreview-<version>.zip** and install it like any mod: drag it into MO2 (or onto Vortex's Mods page) and enable it. It holds `loreview.bat`, which starts it, `SKSE/Plugins/Loreview/`, the helper and the page (where SkyrimNet and other mods keep theirs), and `Magelight/Loreview/`, the in-game view. Releases before v0.2.0 have only the source zip. From the source (`git clone`; `main` is the newest release, `dev` the work after it), `python serve.py --package` makes the mod zip in `dist/`.
 3. Play with SkyrimNet at least once, so it has written its data, then follow *Running it* below. The helper finds your SkyrimNet folder by itself; if it doesn't, list the folder under `skyrimnet:` in `config.yaml`.
 
 If double-clicking `loreview.bat` says Python was not found, or opens the Microsoft Store, Python isn't installed or isn't on PATH: install it again with the PATH option ticked, then open a new window.
 
 ## Running it
 
-Double-click `loreview.bat` in the mod's `SKSE\Plugins\Loreview` folder (in MO2: right-click the mod, *Open in Explorer*, then `SKSE\Plugins\Loreview`; with Vortex: Skyrim's `Data\SKSE\Plugins\Loreview`). It starts a small helper on <http://localhost:8791/> and opens the page in your browser. Close the window to stop it.
+Double-click `loreview.bat` at the top of the mod (in MO2: right-click the mod, *Open in Explorer*; with Vortex: Skyrim's `Data` folder). It starts a small helper on <http://localhost:8791/> and opens the page in your browser. Close the window to stop it.
 
 From a terminal: `python serve.py` (Python 3, standard library only). Options:
 
