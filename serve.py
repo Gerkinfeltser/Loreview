@@ -62,14 +62,17 @@ def allow_origin(origin, agent):
     return origin if (origin == "null" or origin.startswith("file:")) and "Ultralight/" in agent else None
 
 
-ROOT = os.path.dirname(HERE)  # installed as a mod: the mod's folder, with Loreview/ (this) and Magelight/Loreview/
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # installed: the mod, with SKSE/Plugins/Loreview/ (this) and Magelight/Loreview/
+# the default settings: config.default.yaml in the mod (so your config.yaml beside it, in Data, is never the mod's), config.yaml in a copy of the repository
+DEFAULT_CONFIG = next((p for p in (os.path.join(HERE, n) for n in ("config.default.yaml", "config.yaml")) if os.path.isfile(p)), os.path.join(HERE, "config.yaml"))
 MANIFEST = os.path.join("Magelight", "Loreview", "manifest.json")
 SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md", "CHANGELOG.md", "LICENSE")
 
 
 def package():
     """dist/Loreview-<version>.zip, one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
-    Loreview/ the viewer (this script, the page, the default config.yaml, loreview.bat)."""
+    SKSE/Plugins/Loreview/ the viewer (this script, the page, config.default.yaml, loreview.bat), where SkyrimNet and
+    other mods keep theirs. MO2 takes a mod with an SKSE folder as valid without asking."""
     import zipfile
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         page = f.read()
@@ -82,7 +85,7 @@ def package():
         z.writestr("Magelight/Loreview/manifest.json", json.dumps(manifest, indent=2))
         z.writestr("Magelight/Loreview/views/viewer/index.html", page)
         for name in SHIPPED:
-            z.write(os.path.join(HERE, name), "Loreview/" + name)
+            z.write(os.path.join(HERE, name), "SKSE/Plugins/Loreview/" + ("config.default.yaml" if name == "config.yaml" else name))
     return out
 
 
@@ -96,7 +99,7 @@ CONFIG = None  # your config.yaml once the SkyrimNet being played is known; unti
 
 
 def config_text():
-    for p in (CONFIG, os.path.join(HERE, "config.yaml")):
+    for p in (CONFIG, DEFAULT_CONFIG):
         try:
             with open(p, encoding="utf-8") as f:
                 return f.read()
@@ -881,7 +884,7 @@ if __name__ == "__main__":
         import zipfile
         with zipfile.ZipFile(package()) as z:  # the mod: the in-game view and the viewer, nothing else
             names = set(z.namelist())
-            assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {"Loreview/" + n for n in SHIPPED}, names
+            assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {"SKSE/Plugins/Loreview/" + n.replace("config.yaml", "config.default.yaml") for n in SHIPPED}, names
             assert json.loads(z.read("Magelight/Loreview/manifest.json"))["network"] == "loopback"
         assert AUTO_SAVE.match("Autosave2_A5DA4D24_0_44_Solitude_000007_20261127015759_1_1.ess") and AUTO_SAVE.match("Quicksave0_x.ess")
         assert not AUTO_SAVE.match("omega-c.ess") and not AUTO_SAVE.match("Save1_DB837310_0_42_Whiterun_000001_20261125231926_1_1.ess")
@@ -919,9 +922,9 @@ if __name__ == "__main__":
     if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
         import shutil
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
-        shutil.copyfile(os.path.join(HERE, "config.yaml"), CONFIG)
+        shutil.copyfile(DEFAULT_CONFIG, CONFIG)
     print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})\nClose this window to stop it.")
-    print(f"Your settings: {CONFIG or os.path.join(HERE, 'config.yaml')}")
+    print(f"Your settings: {CONFIG or DEFAULT_CONFIG}")
     if LAN:
         print(f"lan: yes in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (LAN or Tailscale address)")
     if "--no-browser" not in sys.argv:
