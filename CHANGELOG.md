@@ -12,6 +12,7 @@ What changed for someone using the page, newest first. The README describes how 
 - 📜 New name: **Loreview** · for SkyrimNet (an unofficial add-on). ☰ says *About 📜 Loreview*.
 - 📦 One mod zip for MO2 or Vortex (`python serve.py --package`): the helper and the page in `SKSE/Plugins/Loreview/`, started with `loreview.bat` at the top, and the in-game view in `Magelight/Loreview/`.
 - 🎮 In game with Magelight UI: F7 opens the page over the game, with history, memories, pictures and your settings from serve.py, which answers only Magelight's own browser. ☰ shows the key, and how to change it with a copy of the manifest in overwrite.
+- 🧾 Older prompts and history no longer go missing when SkyrimNet deletes an old prompt log at the moment the page reads them.
 - ⚙️ Your settings are your own copy of `config.yaml`, which serve.py makes in `SKSE/Plugins/Loreview/` beside SkyrimNet's folder (MO2: overwrite) on its first run, so updates leave them alone.
 
 ## v0.1.0 alpha · 2026-11-28

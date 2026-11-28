@@ -265,6 +265,17 @@ def cached(path, parse):
     return _cache[path][1]
 
 
+def read_each(paths, parse, skip=FileNotFoundError):
+    """(path, cached(path, parse)) for each file still there. SkyrimNet deletes its oldest prompt log when the current
+    one fills up, while the game runs: a file listed a moment ago may be gone, and the rest still count. skip: errors
+    that leave out only that file."""
+    for p in paths:
+        try:
+            yield p, cached(p, parse)
+        except skip:
+            pass
+
+
 def ro(path):
     return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
 
@@ -285,13 +296,10 @@ def summarize_db(path):
 
 def playthroughs(sn):
     out = []
-    for p in glob.glob(os.path.join(sn, "data", "SkyrimNet-*.db")):
-        try:
-            s = cached(p, summarize_db)
-            if s["events"]:
-                out.append(s)
-        except sqlite3.Error:
-            pass  # locked or not a SkyrimNet events db; skip it
+    # skipped: gone, locked, or not a SkyrimNet events db
+    for _, s in read_each(glob.glob(os.path.join(sn, "data", "SkyrimNet-*.db")), summarize_db, (FileNotFoundError, sqlite3.Error)):
+        if s["events"]:
+            out.append(s)
     return sorted(out, key=lambda s: s["modified"], reverse=True)
 
 
@@ -331,11 +339,11 @@ def requests(sn):
     """Prompts from the log files, shaped like SkyrimNet's /logs?api=requests entries."""
     logs = os.path.join(sn, "logs")
     outs = {}
-    for p in glob.glob(os.path.join(logs, "openrouter_output*.log*")):
-        outs.update(cached(p, parse_log))
+    for _, got in read_each(glob.glob(os.path.join(logs, "openrouter_output*.log*")), parse_log):
+        outs.update(got)
     out = []
-    for p in glob.glob(os.path.join(logs, "openrouter_input*.log*")):
-        for rid, (uc, ts, body) in cached(p, parse_log).items():
+    for p, got in read_each(glob.glob(os.path.join(logs, "openrouter_input*.log*")), parse_log):
+        for rid, (uc, ts, body) in got.items():
             try:  # bodies are pretty JSON with raw newlines inside strings, which strict=False accepts
                 payload = json.loads(body, strict=False)
             except ValueError:
@@ -407,8 +415,8 @@ def conv_all(sn):
     logs = os.path.join(sn, "logs")
     files = glob.glob(os.path.join(logs, "conversation_log*.log")) + glob.glob(os.path.join(logs, "_archive", "conversation_log*.log"))
     seen, out = set(), []
-    for p in files:
-        for e in cached(p, parse_conv):
+    for _, got in read_each(files, parse_conv):
+        for e in got:
             key = (e["localTime"], e["type"], json.dumps(e["data"], sort_keys=True))
             if key not in seen:  # rotated copies can overlap
                 seen.add(key)
@@ -870,6 +878,12 @@ if __name__ == "__main__":
             with open(ini, "w", encoding="utf-8") as f:
                 f.write("[Settings]\n")
             assert mo2_dir(ini, "mod_directory", "mods") == os.path.join(t, "mods")
+        gone = os.path.join(HERE, "no-such-log.log")  # deleted by SkyrimNet between listing the folder and reading it
+        assert [p for p, _ in read_each([gone, os.path.abspath(__file__)], lambda p: 1)] == [os.path.abspath(__file__)]
+        def locked(p):
+            raise sqlite3.OperationalError("database is locked")
+        other = os.path.join(HERE, "LICENSE")  # a file nothing else reads here: cached() keeps results by path
+        assert [p for p, _ in read_each([other, gone], locked, (FileNotFoundError, sqlite3.Error))] == []  # each left out alone
         assert host_ok("localhost:8791") and host_ok("127.0.0.1:8791") and host_ok("[::1]:8791")
         assert no_cache("/") and no_cache("/config.yaml") and no_cache("/local/events?db=x") and not no_cache("/local/shot?name=a.png") and not no_cache("/local/savepic?file=a.ess")
         assert not host_ok("evil.example:8791") and not host_ok("") and host_ok("192.168.1.5:8791") == LAN
