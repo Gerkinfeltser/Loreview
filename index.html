@@ -258,7 +258,8 @@
     background:linear-gradient(45deg, var(--a) 25%, var(--b) 25% 50%, var(--a) 50% 75%, var(--b) 75%) 0 0 / var(--tile) var(--tile); }
   .pcut { margin:14px 0 8px; color:var(--muted); font-size:calc(12px * var(--fs)); }
   .pcut > div { display:flex; align-items:center; gap:6px; padding:2px 0; }
-  .pcut > div + div { border-top:4px double #5e5e5e; padding-top:4px; }
+  .pcut > div + div { border-top:4px double #4f8f4f; padding-top:4px; color:#7fbf7f; } /* below: prompts there, in green */
+  .pcut > div + div .picon { color:inherit; opacity:1; }
   .pcut > div:first-child { position:relative; }
   .pcut > div:first-child::before { content:""; position:absolute; left:-14px; width:11px; top:-100000px; bottom:0; pointer-events:none; }
   .pcut .picon { cursor:default; }
