@@ -45,6 +45,7 @@
   .menu select { margin-left:4px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 3px; font-size:calc(12.5px * var(--fs)); }
   .hist { flex:none; font-size:calc(12.5px * var(--fs)); color:var(--muted); white-space:nowrap; }
   .hist a { color:#8fb0d6; }
+  #golive { cursor:pointer; } #golive:hover { color:var(--fg); }
   .hist.down select { border:1px dashed #d9a93a; color:#e8c46a; } /* Live picked, but no game answering */
   .hist.down select option { color:var(--fg); }
   .hist.up select { border:1px solid #4a4; color:#8fd18f; } /* Live picked and the game answering: not a history item */
@@ -406,7 +407,7 @@
   <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span>
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
-  <label class="hist" id="ptwrap" hidden title="Older playthroughs and days come from SkyrimNet's files on disk (needs serve.py)">History <select id="pt"></select></label>
+  <label class="hist" id="ptwrap" hidden title="Older playthroughs and days come from SkyrimNet's files on disk (needs serve.py)"><span id="golive" title="Back to live">History</span> <select id="pt"></select></label>
   <label class="tbtn" title="Context column: memories, diaries, OmniSight pictures and mod events beside the chat"><input type="checkbox" data-toggle="side" checked hidden>🗂️</label>
   <details class="menu" id="menu">
     <summary title="Options">☰</summary>
@@ -2800,6 +2801,11 @@ function saveView() {
   history.replaceState(null, "", String(h) ? "#" + h : location.pathname + location.search);
 }
 $("pt")?.addEventListener("change", ev => { archive = ev.target.value; saveView(); $("shot").close(); start(); });
+$("golive")?.addEventListener("click", ev => { // the word History: back to live (not the label's usual focus on the list)
+  ev.preventDefault();
+  const pt = $("pt");
+  if (pt.value) { pt.value = ""; pt.dispatchEvent(new Event("change")); }
+});
 $("ml")?.addEventListener("change", async ev => {
   ML = ev.target.value;
   const list = await fillHistory();
