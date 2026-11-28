@@ -77,8 +77,9 @@ def package():
     import zipfile
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         page = f.read()
-    version = (re.search(r"version (\d+\.\d+\.\d+)", page) or [None, "0.0.0"])[1]
-    manifest = {"modId": "Loreview", "name": "Loreview", "version": version, "minHost": "1.9.0", "network": "loopback",
+    version = (re.search(r"version (\d+\.\d+\.\d+(?:-[\w.]+)?)", page) or [None, "0.0.0"])[1]  # the About box's
+    # Magelight reads a manifest's version as numbers only: 0.2.0, not 0.2.0-rc1
+    manifest = {"modId": "Loreview", "name": "Loreview", "version": version.split("-")[0], "minHost": "1.9.0", "network": "loopback",
                 "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7"}}}
     out = os.path.join(HERE, "dist", f"Loreview-{version}.zip")
     os.makedirs(os.path.dirname(out), exist_ok=True)
