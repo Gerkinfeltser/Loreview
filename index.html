@@ -249,6 +249,19 @@
   body.hide-emoji .picon.none::after { content:"✕"; color:var(--muted); font-weight:700; }
   .picon.none::after { content:"❌"; position:absolute; inset:0; display:grid; place-items:center; font-size:calc(9px * var(--fs)); }
   #shot .who .x { align-self:center; }
+  /* ▲▼ where the prompt logs on disk begin (markCut): a double line, a hazard strip down the chat's left edge above it,
+     and one along the top of the timeline up to that point. main clips the strip at its top. */
+  main { overflow-y:clip; }
+  /* the stripes: one square tile, whole pixels, repeated (a diagonal gradient across a long strip lands between pixels and wobbles) */
+  .pcut > div:first-child::before, .pcutbar { --a:rgba(85,85,85,.55); --b:rgba(0,0,0,.5); --tile:6px;
+    background:linear-gradient(45deg, var(--a) 25%, var(--b) 25% 50%, var(--a) 50% 75%, var(--b) 75%) 0 0 / var(--tile) var(--tile); }
+  .pcut { margin:14px 0 8px; color:var(--muted); font-size:calc(12px * var(--fs)); }
+  .pcut > div { display:flex; align-items:center; gap:6px; padding:2px 0; }
+  .pcut > div + div { border-top:4px double #5e5e5e; padding-top:4px; }
+  .pcut > div:first-child { position:relative; }
+  .pcut > div:first-child::before { content:""; position:absolute; left:-14px; width:11px; top:-100000px; bottom:0; pointer-events:none; }
+  .pcut .picon { cursor:default; }
+  .pcutbar { position:absolute; left:0; top:-5px; height:4px; z-index:2; --a:#444; --b:#111; } /* hover: why; a click jumps there like the timeline */
   /* ◢ the popup's resize corner (with its prompt shown); .sized: a size you dragged it to, the panes fill it */
   #shot .grip { position:absolute; right:0; bottom:0; width:16px; height:16px; cursor:nwse-resize; touch-action:none;
                 background:linear-gradient(135deg, transparent 50%, rgb(255 255 255 / .2) 50%); border-bottom-right-radius:9px; }
@@ -862,6 +875,7 @@ function renderScrubber() {
     t.style.background = nameColor(m.actor);
     scrub.append(t);
   }
+  markCut();
 }
 
 // Where each event sits on the timeline (0 to 1): tlX its point, tlEdge[i] where its slot starts (tlEdge[n] = 1).
@@ -1670,6 +1684,10 @@ function promptSections(r) {
 async function markInputs() {
   const log = requestLog(-1), reqs = await log.list; // whatever log there is
   if (reqLog && log !== reqLog) return; // a newer fetch will mark them
+  // ponytail: a numbered leftover (openrouter_input.log.01, from an older SkyrimNet) isn't part of its rotation, so it doesn't move the cut
+  const kept = (reqs || []).filter(r => !/\.log\.\d+$/.test(r.source || ""));
+  cutT = kept.length ? kept.reduce((a, r) => Math.min(a, +r.request_timestamp_unix), Infinity) : null;
+  markCut();
   for (const x of side) { // the drawn cards (an undrawn one is judged when opened)
     const b = x.node?.querySelector(".picon"), t = (x.time || 0) * 1000;
     if (!b || t >= log.at) continue;
@@ -1681,6 +1699,39 @@ async function markInputs() {
       : x.e && !promptHits(reqs, x.content, t).length ? "Show the IntelEngine story request this was written from, beside the card"
       : "Show the prompt that wrote this, beside the card";
   }
+}
+
+// Where the prompt logs begin (cutT, ms: their oldest request): lines before it have no prompt left, as SkyrimNet deletes
+// its oldest logs. A double line before the first line after it (or its place band), a hazard strip down the chat's
+// left edge above it, and one along the top of the timeline. Drawn again after every redraw of the chat or the timeline.
+let cutT = null;
+function markCut() {
+  feed.querySelector(".pcut")?.remove();
+  scrub.querySelector(".pcutbar")?.remove();
+  if (cutT == null || !rows.length) return;
+  const i = rows.findIndex(r => (r.e.localTime || 0) * 1000 >= cutT), n = i < 0 ? rows.length : i;
+  if (!n) return; // every line has its prompt
+  const from = new Date(cutT).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+  const why = `SkyrimNet keeps only its last few prompt logs; the oldest left starts at ${from}.`;
+  const bar = el("div", "pcutbar");
+  bar.style.width = tlEdge[n] * 100 + "%";
+  bar.title = "Prompts unavailable: " + why;
+  scrub.append(bar);
+  const end = drawEnd === Infinity ? rows.length : drawEnd;
+  let at = n < rows.length && rows[n].node.isConnected ? topOf(rows[n].node) : n >= end ? feed.lastElementChild : null; // past the drawn lines: above the "later lines" mark
+  if (!at) return; // before the drawn lines: all of them have prompts
+  if (at.previousElementSibling?.classList.contains("divider")) at = at.previousElementSibling; // above its place band
+  const line = (none, text) => {
+    const b = el("span", "picon" + (none ? " none" : ""));
+    b.append(icon("🧾", "file-text"));
+    const l = el("div");
+    l.append(b, text);
+    return l;
+  };
+  const d = el("div", "pcut");
+  d.append(line(true, "▲ prompts unavailable"), line(false, `▼ prompts available from ${from}`));
+  d.title = why;
+  at.before(d);
 }
 
 // Why there's no prompt for something from time t (ms) whose text no reply in `reqs` contains.
@@ -2506,6 +2557,7 @@ function drawWindow(start, end, keep = topIndex()) {
   countLines();
   if ($("npc").value.trim()) npcFilter();
   if (off != null && rows[keep].node.isConnected) scrollBy(0, rows[keep].node.getBoundingClientRect().top - off);
+  markCut();
   loadMemories(gen); // the cards, 📌 markers and notes under replies for the lines now drawn
   updatePosition();
 }
@@ -2555,6 +2607,7 @@ function more(dir) {
       feed.prepend(moreMark(-1, first));
     }
   } else return;
+  markCut();
   countLines();
   if ($("npc").value.trim()) npcFilter();
   if (off != null && rows[keep].node.isConnected) scrollBy(0, rows[keep].node.getBoundingClientRect().top - off);
