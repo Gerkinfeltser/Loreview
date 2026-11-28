@@ -2764,10 +2764,11 @@ async function fillHistory() {
 }
 // ☰ "🎮 In game": the key that opens the Magelight view, from the manifest the game sees, and how to change it
 MODLISTS.then(() => fetch(local("/local/hotkey"))).then(r => r.json()).then(m => {
-  if (!m.hotkey) return; // not installed as the mod (a copy of the repository)
-  $("mlight").textContent = `🎮 In game: ${m.hotkey}`;
-  $("mlight").title = `The key that opens Loreview over the game (Magelight UI). To change it, copy ${m.manifest}`
-    + (m.copy && m.copy !== m.manifest ? ` to ${m.copy}` : "") + ", change hotkey in the copy, and restart the game.";
+  const edit = m.copy && m.copy !== m.manifest ? `copy ${m.manifest} to ${m.copy}, then` : `in ${m.manifest},`;
+  $("mlight").textContent = `🎮 In game: ${m.hotkey || (m.manifest ? "no key set" : "not set up")}`;
+  $("mlight").title = m.hotkey ? `The key that opens Loreview over the game (Magelight UI). To change it, ${edit} change "hotkey" and restart the game.`
+    : m.manifest ? `Loreview's in-game view (Magelight UI) has no key. To set one, ${edit} add "hotkey": "F7" under "views" → "viewer" and restart the game.`
+    : "Loreview opens over the game with Magelight UI (1.9.0 or newer). Install Loreview-<version>.zip as a mod (from the source: python serve.py --package makes it) and restart the game: F7 then opens it.";
   $("mlight").hidden = false;
 }).catch(() => {}); // opened from disk, or an older serve.py
 MODLISTS.then(async mls => {

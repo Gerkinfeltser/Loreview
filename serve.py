@@ -116,10 +116,15 @@ def ingame_hotkey():
     for p in (over, os.path.join(ROOT, MANIFEST)):
         try:
             with open(p, encoding="utf-8") as f:
-                return {"hotkey": json.load(f)["views"]["viewer"]["hotkey"], "manifest": p, "copy": over}
-        except (OSError, TypeError, ValueError, KeyError):
-            pass
-    return {"hotkey": None}
+                m = json.load(f)
+        except (OSError, TypeError, ValueError):
+            continue
+        try:
+            key = m["views"]["viewer"]["hotkey"]
+        except (KeyError, TypeError):
+            key = None  # installed, but no key set
+        return {"hotkey": key, "manifest": p, "copy": over}
+    return {"hotkey": None}  # no in-game view installed (a copy of the repository, say)
 
 
 def config_list(text, key):

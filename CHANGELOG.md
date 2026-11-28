@@ -6,6 +6,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ### 2026-11-28
 
+- 🎮 ☰ says *In game: not set up* (or *no key set*) instead of leaving the line out, and its tooltip says how to set it up.
 - 🧾 A green double line in the chat marks where the prompt logs begin: ▲ *prompts unavailable*, ▼ *prompts available from* that time, with a grey-and-black strip beside the older lines and along the timeline up to that point.
 - 📡 Clicking the word *History* in the top bar goes back to Live.
 - 📡 History's box is green while it shows the running game, so it's clear you're not on a history item.

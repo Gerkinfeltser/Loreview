@@ -50,7 +50,7 @@ With [Magelight UI](https://github.com/Severause/MagelightUI) (1.9.0 or newer), 
 
 Magelight opens its pages from the mod's folder and won't let them load `localhost:8791`, so the in-game page asks serve.py by address, and serve.py answers it because it comes from Magelight's own browser (Ultralight). Websites can't pass for that browser, so they still get nothing. When the in-game page first connects, serve.py's window says *In-game view connected*.
 
-☰ shows the key (🎮 *In game*). To use another one, copy `Magelight/Loreview/manifest.json` from the mod to the same place in MO2's overwrite (or a mod that loads after this one), change `"hotkey"` in the copy, and restart the game: Magelight reads its mods once, at start. Updating the mod leaves your copy alone.
+☰ shows the key (🎮 *In game*), or *not set up* when the in-game view isn't installed; hover it for how to set it up or change it. To use another one, copy `Magelight/Loreview/manifest.json` from the mod to the same place in MO2's overwrite (or a mod that loads after this one), change `"hotkey"` in the copy, and restart the game: Magelight reads its mods once, at start. Updating the mod leaves your copy alone.
 
 ## The page
 
