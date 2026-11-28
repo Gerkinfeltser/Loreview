@@ -70,8 +70,8 @@ SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md",
 PACKED = {"config.yaml": "SKSE/Plugins/Loreview/config.default.yaml", "loreview.bat": "loreview.bat"}  # the rest: SKSE/Plugins/Loreview/
 
 
-def package():
-    """dist/Loreview-<version>.zip, one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
+def package(out_dir=None):
+    """dist/Loreview-<version>.zip (or in out_dir), one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
     SKSE/Plugins/Loreview/ the viewer (this script, the page, config.default.yaml), where SkyrimNet and
     other mods keep theirs, and loreview.bat at the top to start it. MO2 takes a mod with an SKSE folder as valid."""
     import zipfile
@@ -81,7 +81,7 @@ def package():
     # Magelight reads a manifest's version as numbers only: 0.2.0, not 0.2.0-rc1
     manifest = {"modId": "Loreview", "name": "Loreview", "version": version.split("-")[0], "minHost": "1.9.0", "network": "loopback",
                 "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7"}}}
-    out = os.path.join(HERE, "dist", f"Loreview-{version}.zip")
+    out = os.path.join(out_dir or os.path.join(HERE, "dist"), f"Loreview-{version}.zip")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("Magelight/Loreview/manifest.json", json.dumps(manifest, indent=2))
@@ -138,9 +138,8 @@ def config_list(text, key):
     return out
 
 
-def mo2_dir(ini, key, default):
-    """A folder of an MO2 instance, from its ModOrganizer.ini: overwrite_directory or mod_directory, else
-    <instance>/<default> (MO2's own defaults: overwrite, mods)."""
+def mo2_overwrite(ini):
+    """An MO2 instance's overwrite folder, from its ModOrganizer.ini: overwrite_directory, else <instance>/overwrite."""
     try:
         with open(ini, encoding="utf-8", errors="replace") as f:
             text = f.read()
@@ -155,7 +154,7 @@ def mo2_dir(ini, key, default):
             v = v[11:-1].replace("\\\\", "\\")
         return v or None
     base = get("base_directory") or os.path.dirname(ini)
-    return os.path.normpath((get(key) or "%BASE_DIR%/" + default).replace("%BASE_DIR%", base))
+    return os.path.normpath((get("overwrite_directory") or "%BASE_DIR%/overwrite").replace("%BASE_DIR%", base))
 
 
 def game_folders():
@@ -217,7 +216,7 @@ def find_modlists():
                 for p in glob.glob(f"{d}:/*/ModOrganizer.ini") + glob.glob(f"{d}:/*/*/ModOrganizer.ini")]
         inis += glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "ModOrganizer", "*", "ModOrganizer.ini"))
         found = config_list(config_text(), "skyrimnet")
-        found += [os.path.join(o, "SKSE", "Plugins", "SkyrimNet") for o in (mo2_dir(i, "overwrite_directory", "overwrite") for i in inis) if o]
+        found += [os.path.join(o, "SKSE", "Plugins", "SkyrimNet") for o in (mo2_overwrite(i) for i in inis) if o]
         found += [os.path.join(g, "SKSE", "Plugins", "SkyrimNet") for g in game_folders()]
         found += [p for d in drives for p in glob.glob(f"{d}:/Modlists/*/overwrite/SKSE/Plugins/SkyrimNet")]  # no readable ModOrganizer.ini
     paths, seen = [], set()
@@ -877,12 +876,14 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as t:  # MO2 folders moved in its settings, and left at their defaults
             ini = os.path.join(t, "ModOrganizer.ini")
             with open(ini, "w", encoding="utf-8") as f:
-                f.write("[Settings]\nbase_directory=E:/MO2data\nmod_directory=@ByteArray(F:\\\\Mods)\n")
-            assert mo2_dir(ini, "mod_directory", "mods") == os.path.normpath("F:/Mods")
-            assert mo2_dir(ini, "overwrite_directory", "overwrite") == os.path.normpath("E:/MO2data/overwrite")
+                f.write("[Settings]\nbase_directory=E:/MO2data\n")
+            assert mo2_overwrite(ini) == os.path.normpath("E:/MO2data/overwrite")
+            with open(ini, "w", encoding="utf-8") as f:
+                f.write("[Settings]\noverwrite_directory=@ByteArray(F:\\\\Over)\n")
+            assert mo2_overwrite(ini) == os.path.normpath("F:/Over")
             with open(ini, "w", encoding="utf-8") as f:
                 f.write("[Settings]\n")
-            assert mo2_dir(ini, "mod_directory", "mods") == os.path.join(t, "mods")
+            assert mo2_overwrite(ini) == os.path.join(t, "overwrite")
         gone = os.path.join(HERE, "no-such-log.log")  # deleted by SkyrimNet between listing the folder and reading it
         assert [p for p, _ in read_each([gone, os.path.abspath(__file__)], lambda p: 1)] == [os.path.abspath(__file__)]
         def locked(p):
@@ -902,8 +903,19 @@ if __name__ == "__main__":
         assert user_config("E:/Steam/Skyrim/Data/SKSE/Plugins/SkyrimNet/") == os.path.normpath("E:/Steam/Skyrim/Data/SKSE/Plugins/Loreview/config.yaml")
         hk = ingame_hotkey()
         print(f"in game: hotkey {hk['hotkey']}; your settings {CONFIG}")
+        real = ROOT, folder  # ☰'s three states: nothing installed, a manifest with no key, a key
+        with tempfile.TemporaryDirectory() as t:
+            ROOT, folder = t, lambda: os.path.join(t, "SKSE", "Plugins", "SkyrimNet")  # its overwrite copy: t/Magelight/...
+            mf = os.path.join(t, MANIFEST)
+            assert ingame_hotkey() == {"hotkey": None}
+            os.makedirs(os.path.dirname(mf))
+            for body, key in (({"views": {"viewer": {"path": "x"}}}, None), ({"views": {"viewer": {"hotkey": "F8"}}}, "F8")):
+                with open(mf, "w", encoding="utf-8") as f:
+                    json.dump(body, f)
+                assert ingame_hotkey() == {"hotkey": key, "manifest": mf, "copy": mf if MODLISTS else None}, ingame_hotkey()
+        ROOT, folder = real
         import zipfile
-        with zipfile.ZipFile(package()) as z:  # the mod: the in-game view and the viewer, nothing else
+        with tempfile.TemporaryDirectory() as t, zipfile.ZipFile(package(t)) as z:  # the mod: the in-game view and the viewer, nothing else (dist/ untouched)
             names = set(z.namelist())
             assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {PACKED.get(n, "SKSE/Plugins/Loreview/" + n) for n in SHIPPED}, names
             assert json.loads(z.read("Magelight/Loreview/manifest.json"))["network"] == "loopback"
