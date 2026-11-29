@@ -20,18 +20,18 @@ hide:
   - 'continues the conversation\.?$'
 
 # Right-hand column. memories: NPC memories (🧠). diary: NPC diary entries (📔).
-# omnisight: OmniSight screenshots and descriptions (📷). no = left out entirely, with no toggle or 📌 marker.
+# omnisight: OmniSight screenshots and descriptions (📷). no = left out entirely, with no row in 📌 and no marker.
 memories: yes
 diary: yes
 omnisight: yes
 
 # column: groups of events (usually other mods') shown as cards in the right-hand column instead of the chat,
-# each with its own toggle in the column's 🧩 menu. A group with no events in the view isn't listed, so groups
+# each with its own row in the top bar's 📌. A group with no events in the view isn't listed, so groups
 # for mods you don't have cost nothing: these two are examples as much as defaults. Delete a group to keep its events in the chat.
-#   label: the toggle's text (an emoji works too)
+#   label: its name in 📌 and on its cards (an emoji works too)
 #   hue:   card colour, 0-360 (190 teal, 42 gold, 280 purple, 0 red, 120 green)
 #   types: regular expression for SkyrimNet event types (list them with: python serve.py --types)
-#   shown: no = the toggle starts off (until you click it; the page remembers your choice)
+#   shown: no = its cards start hidden (its column tick in 📌 off, until you tick it; the page remembers your choice)
 column:
   - label: IntelEngine
     hue: 190

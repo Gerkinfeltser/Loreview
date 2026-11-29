@@ -37,9 +37,17 @@
   .menu.pick .panel { left:0; right:auto; z-index:6; }
   .menu.pick .n { color:var(--muted); font-size:calc(12px * var(--fs)); }
   .menu.pick summary::after { content:"▾"; margin-left:3px; font-size:calc(14px * var(--fs)); color:var(--fg); opacity:.75; } /* 🤝 📌 🧩 open a list */
+  /* 📌 in the top bar: a row per kind, its markers in the chat and its cards in the column */
+  .pins { border-collapse:collapse; font-size:calc(13px * var(--fs)); color:var(--muted); }
+  .pins th { font-weight:normal; font-size:calc(12px * var(--fs)); padding:0 8px 4px; }
+  .pins td { padding:2px 8px; } .pins td:nth-child(n+3) { text-align:center; } .pins td.n { text-align:right; }
+  .pins input { cursor:pointer; } .pins input:disabled { cursor:default; }
+  .pins .all td { color:var(--fg); padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .pins .all + tr td { padding-top:6px; }
+  .pins .mods td { padding-top:6px; border-top:1px solid var(--line); font-size:calc(11.5px * var(--fs)); }
   .menu .none { color:var(--muted); font-size:calc(12.5px * var(--fs)); font-style:italic; }
-  body.hide-acts #acts summary, body.hide-marks #marks summary, body.hide-modev #modev summary { opacity:.35; filter:grayscale(1); }
-  body.hide-acts #acts .panel label:not(.mlwrap), body.hide-marks #marks .panel label:not(.mlwrap), body.hide-modev #modev .panel label:not(.mlwrap) { opacity:.45; }
+  body.hide-acts #acts summary, body.hide-pnotes #pnotes summary { opacity:.35; filter:grayscale(1); }
+  body.hide-acts #acts .panel label:not(.mlwrap), body.hide-pnotes #pnotes .panel label:not(.mlwrap) { opacity:.45; }
   .act-failed, .act-checks { opacity:.75; }
   .msg .picked { margin:3px 12px 0; font-size:calc(12.5px * var(--fs)); color:var(--muted); font-style:italic; }
   .menu select { margin-left:4px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 3px; font-size:calc(12.5px * var(--fs)); }
@@ -61,6 +69,8 @@
   .tbtn:has(input:not(:checked)) { opacity:.35; filter:grayscale(1); }
   .tbtn.txt { font-size:calc(13px * var(--fs)); margin-left:8px; }
   body.follow-paused:not(.hide-autoscroll) .tbtn:has([data-toggle=autoscroll]) { outline:1px dashed var(--muted); outline-offset:-1px; opacity:.55; } /* 📡 on but waiting */
+  body.history #follow { display:none; } /* 📡: nothing arrives in an older playthrough or day; 🔚 goes to its end */
+  .bsep { align-self:stretch; width:1px; margin:3px 6px; background:var(--line); } /* the chat bar: said | happened */
   .tbtn .n { color:var(--muted); font-size:calc(12px * var(--fs)); }
   body.hide-align .tbtn.step { display:none; } /* ⏫ ⏬ need 🔄️ */
   [data-i] { scroll-margin-top:96px; } /* below the header and the chat bar */
@@ -74,7 +84,7 @@
   .mark:hover { color:var(--fg); }
   .mark.nocard::before, .mark.linked::before { display:none; } /* its card hidden in the column, or a connector carrying on: no ▸ */
   .mark.linked::after { visibility:hidden; } /* the connector draws the whole line, from the text on: one dash pattern, no seam */
-  body.hide-marks .mark, body.hide-mark-mem .mark.mem, body.hide-mark-diary .mark.diary, body.hide-mark-omni .mark.omni, body.hide-mark-save .mark.save, body.hide-mark-scene .mark.scene { display:none; }
+  .mark.off, body.hide-mark-mem .mark.mem, body.hide-mark-diary .mark.diary, body.hide-mark-omni .mark.omni, body.hide-mark-save .mark.save, body.hide-mark-scene .mark.scene { display:none; }
   /* the end of the chat: "Now" when live, the end of a playthrough or day in History */
   .endmark { display:flex; align-items:center; gap:12px; margin:14px 10px 6px;
              color:#d6c48f; font-weight:700; font-size:calc(13px * var(--fs)); letter-spacing:.04em; white-space:nowrap; }
@@ -163,9 +173,14 @@
   .pfind:not(.on) :is(.tbtn, .n), .pfind .n:empty { display:none; } /* as the top bar's: ×, the count and ▲ ▼ once you type */
   .pfind .n { font-size:calc(12px * var(--fs)); color:var(--muted); margin:0 4px; }
   .pfind .clr { font-size:1.45em; line-height:1; }
-  .pfind input { transition:width .15s; }
-  .pfind input:not(:focus):placeholder-shown { width:26px; border-color:transparent; background:none; cursor:pointer; } /* just 🔍 until clicked */
-  .pfind input:not(:focus):placeholder-shown::placeholder { color:transparent; }
+  /* the top bar's 🔍 filter and the popup's 🔍 find: just 🔍 until clicked (or / for the filter); open while they hold something */
+  #npc, .pfind input { transition:width .15s; }
+  #npc:not(:focus):placeholder-shown, .pfind input:not(:focus):placeholder-shown { width:26px; border-color:transparent; background:none; cursor:pointer; }
+  #npc:not(:focus):placeholder-shown::placeholder, .pfind input:not(:focus):placeholder-shown::placeholder { color:transparent; }
+  #npc:not(:focus):placeholder-shown::-webkit-calendar-picker-indicator { display:none; }
+  header .findbar:has(> #npc:not(:focus):placeholder-shown) .srch { font-size:calc(17px * var(--fs)); left:4px; color:inherit; } /* closed: a button like those beside it */
+  #npc:not(:focus):placeholder-shown { box-sizing:border-box; width:calc(17px * var(--fs) + 8px); padding:0 !important; }
+  .pfind:has(> input:not(:focus):placeholder-shown) .srch { font-size:calc(13px * var(--fs)); left:5px; } /* the popup's: as 🧾 */
   mark.pf { background:#c9a44040; color:inherit; border-radius:2px; } mark.pf.cur { background:#e8c46a; color:#111; }
   #shot .who .picon.none { cursor:help; } /* no prompt: hover for why */
   #shot.withprompt .who .picon { opacity:1; color:var(--fg); } /* shown */
@@ -353,7 +368,7 @@
   body.hide-realtime .rt { display:none; }
   .rt { color:#8fb0d6; }
   .rtl { font:calc(11px * var(--fs)) "Segoe UI",sans-serif; font-style:normal; margin-left:8px; }
-  body.hide-thoughts .thought, body.hide-narr .narr, body.hide-acts .act, body.hide-bg .msg.bg, body.hide-game .msg.game, body.hide-dialog .msg:not(.bg):not(.game) { display:none; }
+  body.hide-thoughts .thought, body.hide-narr .narr, body.hide-acts .act, body.hide-pnotes :is(.recalled, .saw), body.hide-bg .msg.bg, body.hide-game .msg.game, body.hide-dialog .msg:not(.bg):not(.game) { display:none; }
   .grp { border:1.5px solid hsl(var(--h) 55% 68% / .45); background:hsl(var(--h) 55% 68% / .05); border-radius:10px; padding:3px 6px; margin:4px 0; }
   /* line bubbles off: the box takes the line bubbles' fill, and its thoughts the dark */
   body.hide-bubbles .grp { background-color:hsl(var(--h) 32% 19%); } /* a line bubble's shade */
@@ -417,8 +432,8 @@
 <header>
   <span class="dot" id="dot" title="server"></span>
   <span class="where" id="where">Waiting for SkyrimNet on <b id="host"></b>…</span>
-  <span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
-  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span>
+  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything. Press / to open it"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span><details class="menu pick" id="marks"><summary title="Where each kind shows: its 📌 markers in the chat, its cards in the context column">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><table class="pins"><tr><th></th><th></th><th title="📌 markers in the chat, after the line each was made at (click one for its card)">📌 chat</th><th title="Cards in the context column">▤ column</th></tr><tr class="all"><td>all</td><td></td><td></td><td></td></tr></table></div></details><span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" id="follow" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
+  
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
   <label class="hist" id="ptwrap" hidden title="Older playthroughs and days come from SkyrimNet's files on disk (needs serve.py)"><span id="golive" title="Back to live">History</span> <select id="pt"></select></label>
@@ -442,7 +457,7 @@
     </div>
   </details>
 </header>
-<div id="cbar" class="colbar"><label class="tbtn" title="Show dialogue (yours and NPCs')"><input type="checkbox" data-toggle="dialog" checked hidden>💬 <span class="n" id="ndialog">0</span></label><label class="tbtn" title="Show thoughts"><input type="checkbox" data-toggle="thoughts" checked hidden>💭 <span class="n" id="nthought">0</span></label><label class="tbtn" data-ico="file-text" title="Show narration (game master, narration, books, deaths…)"><input type="checkbox" data-toggle="narr" checked hidden>🧾 <span class="n" id="nnarr">0</span></label><label class="tbtn" title="Show &quot;🧠 recalled N memories&quot; under NPC replies whose prompt had recalled memories: hover one to read them, click it to open the line with only its memories. Only while the prompt logs exist."><input type="checkbox" data-toggle="recalled" checked hidden>🧠 <span class="n" id="nrecalled">0</span></label><label class="tbtn" title="Show &quot;🏞️ saw a new scene&quot; under the NPC reply whose prompt first had a new OmniSight scene (What You Currently See Around You): hover one to read it, click it to open the line with only that scene. SkyrimNet keeps no picture of these scenes. Only while the prompt logs exist."><input type="checkbox" data-toggle="saw" checked hidden>🏞️ <span class="n" id="nsaw">0</span></label><details class="menu pick" id="acts"><summary title="Actions: pick which kinds to show">🤝 <span class="n" id="nact">0</span></summary><div class="panel" id="actpanel"><label class="mlwrap"><input type="checkbox" data-toggle="acts" checked> all actions</label></div></details><details class="menu pick" id="marks"><summary title="Markers where a memory was created, a diary written or an OmniSight picture taken (click one for its card): pick which kinds to show">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><label class="mlwrap"><input type="checkbox" data-toggle="marks" checked> all markers</label><label><input type="checkbox" data-toggle="mark-mem" checked> 🧠 memories <span class="n" data-mark="mem">0</span></label><label><input type="checkbox" data-toggle="mark-diary" checked> 📔 diaries <span class="n" data-mark="diary">0</span></label><label><input type="checkbox" data-toggle="mark-omni" checked> 📷 OmniSight pictures <span class="n" data-mark="omni">0</span></label><label><input type="checkbox" data-toggle="mark-save" checked> 💾 saves <span class="n" data-mark="save">0</span></label><label><input type="checkbox" data-toggle="mark-scene" checked> 👁️ views <span class="n" data-mark="scene">0</span></label></div></details><label class="tbtn" title="Show background chatter (NPCs talking among themselves)"><input type="checkbox" data-toggle="bg" checked hidden>🗣️ <span class="n" id="nbg">0</span></label><label class="tbtn" title="Show the game's own dialogue: lines you picked in its dialogue menu and the recorded replies (not written by SkyrimNet)"><input type="checkbox" data-toggle="game" checked hidden>🎮 <span class="n" id="ngame">0</span></label><span class="fill"></span><span class="tbtn" id="lprev" title="Previous place: scroll back to where you arrived in the last cell (before the first one: the top of the chat)">⏫</span><span class="tbtn" id="lnext" title="Next place: scroll on to where you arrived in the next cell (after the last one: the end of the chat)">⏬</span></div>
+<div id="cbar" class="colbar"><label class="tbtn" data-ico="file-text" title="Show narration (game master, narration, books, deaths…)"><input type="checkbox" data-toggle="narr" checked hidden>🧾 <span class="n" id="nnarr">0</span></label><label class="tbtn" title="Show dialogue (yours and NPCs')"><input type="checkbox" data-toggle="dialog" checked hidden>💬 <span class="n" id="ndialog">0</span></label><label class="tbtn" title="Show thoughts"><input type="checkbox" data-toggle="thoughts" checked hidden>💭 <span class="n" id="nthought">0</span></label><details class="menu pick" id="pnotes"><summary title="Notes under NPC replies, read from the prompt that wrote them (so only while the prompt logs exist): pick which to show">🧾 <span class="n" id="npnotes">0</span></summary><div class="panel"><label class="mlwrap"><input type="checkbox" data-toggle="pnotes" checked> all prompt notes</label><label title="Show &quot;🧠 recalled N memories&quot; under NPC replies whose prompt had recalled memories: hover one to read them, click it to open the line with only its memories. Only while the prompt logs exist."><input type="checkbox" data-toggle="recalled" checked> 🧠 recalled memories <span class="n" id="nrecalled">0</span></label><label title="Show &quot;🏞️ saw a new scene&quot; under the NPC reply whose prompt first had a new OmniSight scene (What You Currently See Around You): hover one to read it, click it to open the line with only that scene. SkyrimNet keeps no picture of these scenes. Only while the prompt logs exist."><input type="checkbox" data-toggle="saw" checked> 🏞️ new scenes <span class="n" id="nsaw">0</span></label></div></details><details class="menu pick" id="acts"><summary title="Actions: pick which kinds to show">🤝 <span class="n" id="nact">0</span></summary><div class="panel" id="actpanel"><label class="mlwrap"><input type="checkbox" data-toggle="acts" checked> all actions</label></div></details><span class="bsep" title="Right: background chatter and the game's own dialogue"></span><label class="tbtn" title="Show background chatter (NPCs talking among themselves)"><input type="checkbox" data-toggle="bg" checked hidden>🗣️ <span class="n" id="nbg">0</span></label><label class="tbtn" title="Show the game's own dialogue: lines you picked in its dialogue menu and the recorded replies (not written by SkyrimNet)"><input type="checkbox" data-toggle="game" checked hidden>🎮 <span class="n" id="ngame">0</span></label><span class="fill"></span><span class="tbtn" id="lprev" title="Previous place: scroll back to where you arrived in the last cell (before the first one: the top of the chat)">⏫</span><span class="tbtn" id="lnext" title="Next place: scroll on to where you arrived in the next cell (after the last one: the end of the chat)">⏬</span></div>
 <main id="feed"></main>
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
@@ -503,7 +518,7 @@ function autoGroup(t) {
   if (!g) {
     g = { key, label: prefix, hue: nameHue(prefix), types: new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(_|$)"), prefix };
     GROUPS.push(g);
-    if ($("modev")) groupToggles(g); // the header is built already: add its toggles now
+    if (pinsBuilt) groupToggles(g); // 📌 is built already: add its row now
   }
   return g;
 }
@@ -552,12 +567,54 @@ function wireToggle(box) {
   tip.title = (tip.title ? tip.title + "\n" : "") + `(default: ${box.checked ? "on" : "off"})`; // as built, before the saved choice
   if (localStorage[key] !== undefined) box.checked = localStorage[key] === "1";
   const apply = () => { document.body.classList.toggle("hide-" + box.dataset.toggle, !box.checked); localStorage[key] = box.checked ? "1" : "0"; };
-  box.addEventListener("change", () => { apply(); layout(); updatePosition(); });
+  box.addEventListener("change", () => { apply(); relayout(); });
   apply();
 }
+// after a switch: lay the page out once, however many switches flipped together (📌's "all": ~0.7 s one by one)
+let relayoutT;
+const relayout = () => { clearTimeout(relayoutT); relayoutT = setTimeout(() => { layout(); updatePosition(); }); };
 if (localStorage["snev.fulltext"] && !localStorage["snev.compact"]) // ⤵️ full text became 🤏 compact: keep the choice
   localStorage["snev.compact"] = localStorage["snev.fulltext"] === "1" ? "0" : "1";
 document.querySelectorAll("[data-toggle]").forEach(wireToggle);
+// 📌 in the top bar: a row per kind of card with two switches, its 📌 markers in the chat (mark-<kind>) and its cards in the
+// column (<kind>). Any mix goes: both, either, or neither. "all" ticks every row (half-ticked when some are). Rows are added
+// by buildColumnToggles (the built-in kinds config.yaml leaves on) and groupToggles (🧩 groups, some found as events arrive).
+const pins = document.querySelector("#marks .pins");
+let pinsBuilt = false;
+const flip = (b, on) => { if (b.checked !== on) { b.checked = on; b.dispatchEvent(new Event("change", { bubbles: true })); } };
+function pinRow(key, label, title, shown = true, mod = false) {
+  const tr = el("tr", mod ? "mod" : null), name = el("td", null, label), n = el("td", "n", "0"), mark = el("input"), col = el("input"), a = el("td"), b = el("td");
+  name.title = title;
+  n.dataset.mark = key;
+  mark.type = col.type = "checkbox"; mark.checked = true; col.checked = shown;
+  mark.dataset.toggle = "mark-" + key; col.dataset.toggle = key; col.className = "col";
+  a.append(mark); b.append(col);
+  tr.append(name, n, a, b);
+  if (mod && !pins.querySelector(".mods")) { const s = el("tr", "mods"), td = el("td", null, "other mods"); td.colSpan = 4; s.append(td); pins.append(s); }
+  pins.append(tr);
+  wireToggle(mark); wireToggle(col);
+  syncPins();
+}
+// 📌 lists only the kinds this view has markers for
+function pinsShown() {
+  for (const n of pins.querySelectorAll(".n[data-mark]")) n.parentElement.hidden = n.textContent === "0";
+  const mods = pins.querySelector(".mods");
+  if (mods) mods.hidden = !pins.querySelector("tr.mod:not([hidden])");
+}
+const PIN_COLS = [[2, "[data-toggle^=mark-]"], [3, "input.col"]];
+function syncPins() {
+  for (const [i, sel] of PIN_COLS) {
+    const all = pins.querySelector(".all").children[i].firstChild, boxes = [...pins.querySelectorAll(sel)];
+    all.checked = boxes.every(b => b.checked); all.indeterminate = !all.checked && boxes.some(b => b.checked);
+  }
+}
+for (const [i, sel] of PIN_COLS) {
+  const all = el("input");
+  all.type = "checkbox";
+  all.addEventListener("change", () => { const on = all.checked; for (const b of pins.querySelectorAll(sel)) flip(b, on); syncPins(); }); // each flip re-syncs "all"
+  pins.querySelector(".all").children[i].append(all);
+}
+document.addEventListener("change", ev => { if (ev.target.closest?.(".pins")) syncPins(); });
 document.addEventListener("click", e => { for (const d of document.querySelectorAll("details.menu")) if (!d.contains(e.target)) d.open = false; });
 
 function el(tag, cls, text) {
@@ -1203,8 +1260,9 @@ const atEndNow = () => scrollY + innerHeight >= document.documentElement.scrollH
 const markFollow = () => document.body.classList.toggle("follow-paused", !atEndNow());
 addEventListener("scroll", markFollow, { passive: true });
 addEventListener("resize", markFollow);
-// 📡 switched on: go to the end, where following starts
-const toEnd = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+// 📡 switched on, or clicked while it waits: go to the end, where following starts. As 🔚 does: a long playthrough's last
+// lines are drawn first (after a jump back only the stretch around it is), and the column goes to its end too.
+const toEnd = () => $("jend").click();
 document.querySelector("[data-toggle=autoscroll]").addEventListener("change", ev => { if (ev.target.checked) toEnd(); });
 document.querySelector("[data-toggle=autoscroll]").parentElement.addEventListener("click", ev => { // dashed (on, waiting): resume, not off
   if (ev.target.matches("input") || !ev.currentTarget.firstChild.checked || !document.body.classList.contains("follow-paused")) return;
@@ -1589,6 +1647,7 @@ function countActs() {
   $("nact").textContent = feed.querySelectorAll(".act").length;
   $("nrecalled").textContent = feed.querySelectorAll(".recalled").length;
   $("nsaw").textContent = feed.querySelectorAll(".saw").length;
+  $("npnotes").textContent = +$("nrecalled").textContent + +$("nsaw").textContent;
   for (const n of document.querySelectorAll("#actpanel .n")) n.textContent = feed.querySelectorAll(".act-" + n.dataset.act).length;
 }
 // 🎯 The action a reply picked: SkyrimNet strips the reply's "ACTION: name PARAMS: {...}" line before saving the dialogue,
@@ -2126,6 +2185,11 @@ function npcFilter() {
 }
 $("npc").addEventListener("input", npcFilter);
 document.querySelector("[data-toggle=find]").addEventListener("change", npcFilter);
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.("input, textarea, select, [contenteditable]") || $("shot").open) return;
+  ev.preventDefault();
+  $("npc").focus();
+});
 $("nclear").addEventListener("click", () => { $("npc").value = ""; npcFilter(); });
 $("npc").addEventListener("focus", () => { // names offered: everyone who spoke, thought or was spoken to
   const names = new Set();
@@ -2397,10 +2461,9 @@ function placeMarks() {
     x.mark = m; // 🔄️ lines the card up with this, not its line inside the speaker's box
   }
   $("nmark").textContent = feed.querySelectorAll(".mark").length;
-  for (const n of document.querySelectorAll("#marks .n[data-mark]")) { // 📌 lists only the kinds this view has
-    n.textContent = feed.querySelectorAll(".mark." + n.dataset.mark).length;
-    n.parentElement.hidden = n.textContent === "0";
-  }
+  foldMarks();
+  for (const n of document.querySelectorAll("#marks .n[data-mark]")) n.textContent = feed.querySelectorAll(".mark." + n.dataset.mark).length;
+  pinsShown();
   if ($("npc").value.trim()) npcFilter(); // 👤: the new markers too
 }
 
@@ -2452,60 +2515,28 @@ function saveCard(x) {
   return card;
 }
 
-// Column header: 🧠, 📔, 📷, 💾, then the 🧩 menu of config groups (other mods' events). Counts are filled in by renderSide(),
-// which also leaves out of 🧩 the groups with no events in this view.
+// The card kinds' rows in 📌 (🧠, 📔, 📷, 👁️, 💾, then the 🧩 groups), and the rules hiding their cards. 📌 lists only the
+// kinds this view has markers for (placeMarks counts them).
 function buildColumnToggles() {
-  const t = $("mtitle"), css = [];
-  const add = (key, text, title, txt, shown) => {
-    const l = el("label", "tbtn" + (txt ? " txt" : "")), box = el("input"), n = el("span", "n", "0");
-    box.type = "checkbox"; box.hidden = true; box.checked = shown !== false; box.dataset.toggle = key;
-    n.dataset.key = key;
-    l.title = title;
-    l.append(box, text + " ", n);
-    t.append(l);
-    wireToggle(box);
-    css.push(`body.hide-${key} .memcard.${key}`, `body.hide-mark-${key} .memcard.${key}`); // the cards; their 📌 markers off in the 📌 menu hide them too
-  };
-  if (SHOW_MEM) add("mem", "🧠", "Show memories", false);
-  if (SHOW_DIARY) add("diary", "📔", "Show diary entries", false);
-  if (SHOW_OMNI) add("omni", "📷", "Show OmniSight screenshots", false);
-  if (SHOW_OMNI) add("scene", "👁️", "Show what OmniSight saw just before NPCs spoke (its \"what's visible right now\" descriptions), with the picture when this page kept it: SkyrimNet keeps none of these, so only ones seen while the live view was open have one", false, false);
-  add("save", "💾", "Show the saves you made, with a 📌 marker where each was saved (the game's autosaves and quicksaves are left out). Read from the save files: with MO2, each profile's own saves folder", false, false);
-  const menu = el("details", "menu pick"), sum = el("summary"), panel = el("div", "panel"), all = el("label", "mlwrap"), box = el("input");
-  menu.id = "modev";
-  sum.title = "Other mods' events (config.yaml column: groups, and any event type the page has no line style for): pick which to show";
-  sum.append("🧩 ", el("span", "n", "0"));
-  box.type = "checkbox"; box.checked = true; box.dataset.toggle = "modev";
-  all.append(box, " all mod events");
-  panel.append(all, el("div", "none", "None in this view")); // 🧩 stays in the header even then
-  menu.append(sum, panel);
-  t.append(menu);
-  wireToggle(box);
+  const css = [], add = (key, label, title, shown) => { pinRow(key, label, title, shown); css.push(`body.hide-${key} .memcard.${key}`); };
+  if (SHOW_MEM) add("mem", "🧠 memories", "Memories NPCs made");
+  if (SHOW_DIARY) add("diary", "📔 diaries", "Diary entries NPCs wrote");
+  if (SHOW_OMNI) add("omni", "📷 OmniSight pictures", "OmniSight screenshots of people, places and things, with their descriptions");
+  if (SHOW_OMNI) add("scene", "👁️ views", "What OmniSight saw just before NPCs spoke (its \"what's visible right now\" descriptions), with the picture when this page kept it: SkyrimNet keeps none of these, so only ones seen while the live view was open have one", false);
+  add("save", "💾 saves", "The saves you made (the game's autosaves and quicksaves are left out). Read from the save files: with MO2, each profile's own saves folder", false);
   for (const g of GROUPS) groupToggles(g);
+  pinsBuilt = true;
   const st = el("style");
   st.textContent = css.join(", ") + " { display:none !important; }"; // beats layout rules such as the short view's display:grid
   document.head.append(st);
 }
 
-// A 🧩 group's entries in the 🧩 and 📌 menus, and the rules hiding its cards and markers.
+// A 🧩 group's row in 📌, and the rules hiding its cards and markers.
 function groupToggles(g) {
-  const l = el("label"), b = el("input"), n = el("span", "n", "0");
-  b.type = "checkbox"; b.checked = g.shown !== false; b.dataset.toggle = g.key;
-  n.dataset.key = g.key;
-  l.title = g.prefix ? `${g.prefix}_… events: a type this page has no line style for (likely another mod's), grouped by itself.
-To rename or recolour it, add a column: group in config.yaml.`
-    : `Events matching ${g.types.source} (config.yaml column: group)`;
-  l.append(b, ` ${g.label} `, n);
-  $("modev").querySelector(".panel").append(l);
-  wireToggle(b);
-  const ml = el("label"), mb = el("input"), mn = el("span", "n", "0"); // its own entry in the 📌 menu
-  mb.type = "checkbox"; mb.checked = true; mb.dataset.toggle = "mark-" + g.key;
-  mn.dataset.mark = g.key;
-  ml.append(mb, ` 🧩 ${g.label} `, mn);
-  document.querySelector("#marks .panel").append(ml);
-  wireToggle(mb);
-  const st = el("style"), k = g.key; // the cards (their 📌 markers have the 📌 menu); !important beats layout rules
-  st.textContent = `body.hide-${k} .memcard.${k}, body.hide-modev .memcard.${k}, body.hide-mark-${k} :is(.mark, .memcard).${k} { display:none !important; }`;
+  pinRow(g.key, "🧩 " + g.label, g.prefix ? `${g.prefix}_… events: a type this page has no line style for (likely another mod's), grouped by itself.
+To rename or recolour it, add a column: group in config.yaml.` : `Events matching ${g.types.source} (config.yaml column: group)`, g.shown !== false, true);
+  const st = el("style"), k = g.key; // !important beats layout rules
+  st.textContent = `body.hide-${k} .memcard.${k}, body.hide-mark-${k} .mark.${k} { display:none !important; }`;
   document.head.append(st);
 }
 
@@ -2528,12 +2559,16 @@ function foldUndone(list) {
   }
   return out.sort((a, b) => a.at - b.at); // stable: each fold after the cards already at that line, its own after it
 }
-// A card kind switched off in the column header (a 🧩 group also by 🧩's own switch) or by its 📌 markers' switch. The fold shows while any of its kinds does.
+// A card kind switched off in 📌's column ticks. The fold shows while any of its kinds does.
 const BUILT_KINDS = ["mem", "diary", "omni", "scene", "save"];
-const kindHidden = k => ["hide-" + k, "hide-mark-" + k].some(c => document.body.classList.contains(c)) || !BUILT_KINDS.includes(k) && document.body.classList.contains("hide-modev");
+let foldRedraw;
+// A fold's ⏪ marker shows while any kind in it has its 📌 markers on
+const foldMarks = () => { for (const x of side) if (x.kind === "undone" && x.mark) x.mark.classList.toggle("off", x.items.every(i => document.body.classList.contains("hide-mark-" + i.kind))); };
+const kindHidden = k => document.body.classList.contains("hide-" + k);
 document.addEventListener("change", ev => { // after the switch's own handler: the fold's card and marker follow it
-  const k = ev.target.dataset?.toggle?.replace(/^mark-/, "");
-  if (k && (BUILT_KINDS.includes(k) || k === "modev" || GROUPS.some(g => g.key === k)) && side.some(x => x.kind === "undone")) { renderSide(); markInputs(); updatePosition(); }
+  const k = ev.target.dataset?.toggle;
+  if (k?.startsWith("mark-")) return foldMarks(); // markers only: no redraw
+  if (k && (BUILT_KINDS.includes(k) || GROUPS.some(g => g.key === k)) && side.some(x => x.kind === "undone")) { clearTimeout(foldRedraw); foldRedraw = setTimeout(() => { renderSide(); markInputs(); updatePosition(); }); } // once for 📌's "all"
 });
 function foldCard(f) {
   const open = openFolds.has(f.time), card = el("div", "memcard undone");
@@ -2597,13 +2632,6 @@ function renderSide() {
   mb.append(...side.map(x => x.node));
   placeMarks();
   if (!side.length) mb.append(el("div", "note", LOCAL ? "No memories or events yet. Background knowledge entries aren't shown." : "Memories are read by serve.py: open http://localhost:8791/"));
-  for (const c of document.querySelectorAll("#mtitle .n[data-key]")) c.textContent = inView.filter(x => x.kind === c.dataset.key).length;
-  if ($("modev")) { // 🧩 lists only the groups this view has events for
-    let total = 0;
-    for (const c of $("modev").querySelectorAll(".n[data-key]")) { total += +c.textContent; c.parentElement.hidden = c.textContent === "0"; }
-    $("modev").querySelector("summary .n").textContent = total;
-    $("modev").querySelector(".none").hidden = total > 0;
-  }
   const atEnd = innerHeight + scrollY >= document.body.scrollHeight - 80;
   layout(); // the chat may have just narrowed, making the page taller
   if (atEnd) scrollTo(0, document.body.scrollHeight);
@@ -2775,7 +2803,7 @@ let archive = "", gen = 0, timer, fallback = null; // fallback: the newest playt
 // ML: the modlist picked in History; LIVE_ML: the one being played (serve.py's pick: written to last). Live always reads LIVE_ML.
 let ML = "", LIVE_ML = "";
 const mlq = () => "ml=" + encodeURIComponent(archive ? ML : LIVE_ML);
-function start() { clearTimeout(timer); reset(); poll(++gen); }
+function start() { clearTimeout(timer); reset(); document.body.classList.toggle("history", !!archive); poll(++gen); }
 
 async function poll(g) {
   try {

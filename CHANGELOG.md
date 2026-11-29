@@ -6,15 +6,18 @@ What changed for someone using the page, newest first. The README describes how 
 
 ### 2026-11-29
 
+- 📌 *Where each kind shows* moved to the top bar: a row per kind (🧠 📔 📷 👁️ 💾 and each 🧩 mod group), each with a 📌 chat tick for its markers and a ▤ column tick for its cards, so a kind can show in both, either or neither. It replaces the chat bar's 📌 menu, the column's 🧠 📔 📷 👁️ 💾 buttons and its 🧩 menu. A ⏪ fold's marker hides with its kinds' markers.
+- 💬 The chat bar reads narration, dialogue, thoughts, a 🧾 menu for the notes under replies (🧠 recalled memories, 🏞️ new scenes, or all at once), 🤝 actions, then, after a divider, 🗣️ background chatter and 🎮 the game's own dialogue.
+- 🔍 The top bar's filter is just 🔍 until you click it or press `/`, and stays open while it holds something.
+- 📡 is shown only in Live, as nothing arrives in History (🔚 goes to the end there). Switching it on, or clicking it while it's dashed, goes to the end the way 🔚 does: after a jump back in a long playthrough, its last lines are drawn first, and the column goes to its end too.
 - ⚡ Scrolling does about an eighth of the work it did (~5 ms a step instead of ~43 ms on a 2,000-line view with 566 cards), so it stays smooth on slower PCs and in game.
 
 ### 2026-11-28
 
 - 🔁 A refresh keeps your place in the chat, even far back in a long playthrough; at the end, it opens at the end. A view now opens right at its end, not a little above it once its cards have loaded.
-- 📌 The 📌 and 🧩 menus open over the connectors instead of under them.
+- 📌 The bars' menus open over the connectors instead of under them.
 - 🧾 A chat line's popup has 🧾 next to × too, as a card's does: it hides or shows the prompt, and is greyed with a ❌ when none was found.
 - 👁️ A 👁️ view or 📷 picture with no picture opens with its text above the prompt, not in a second column.
-- 📌 Turning a kind's markers off in the 📌 menu (🧠, a 🧩 mod group…) hides its cards in the column too.
 - 🔍 *Find* in the popup: marks words or a name in the line or card and its prompt, with ▲ ▼ to step through them. It's just 🔍 until you click it, then works like the top bar's filter.
 - 📍 The *Arrived at* bands have the same gap above as below.
 - 📡 Clicking 📡 while it's dashed (on, waiting while you read further up) goes back to the end and keeps following, instead of turning it off.
