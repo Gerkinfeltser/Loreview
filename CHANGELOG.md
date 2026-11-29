@@ -6,6 +6,16 @@ What changed for someone using the page, newest first. The README describes how 
 
 ### 2026-11-28
 
+- 🔁 A refresh keeps your place in the chat, even far back in a long playthrough; at the end, it opens at the end. A view now opens right at its end, not a little above it once its cards have loaded.
+- 📌 The 📌 and 🧩 menus open over the connectors instead of under them.
+- 🧾 A chat line's popup has 🧾 next to × too, as a card's does: it hides or shows the prompt, and is greyed with a ❌ when none was found.
+- 👁️ A 👁️ view or 📷 picture with no picture opens with its text above the prompt, not in a second column.
+- 📌 Turning a kind's markers off in the 📌 menu (🧠, a 🧩 mod group…) hides its cards in the column too.
+- 🔍 *Find* in the popup: marks words or a name in the line or card and its prompt, with ▲ ▼ to step through them. It's just 🔍 until you click it, then works like the top bar's filter.
+- 📍 The *Arrived at* bands have the same gap above as below.
+- 📡 Clicking 📡 while it's dashed (on, waiting while you read further up) goes back to the end and keeps following, instead of turning it off.
+- 📌 Cards whose 📌 marker has scrolled off the chat keep their connector: it comes in from the chat's top or bottom edge, toward the marker.
+- 🎮 The game pauses while the in-game view is open.
 - 🎮 ☰ says *In game: not set up* (or *no key set*) instead of leaving the line out, and its tooltip says how to set it up.
 - 🧾 A green double line in the chat marks where the prompt logs begin: ▲ *prompts unavailable*, ▼ *prompts available from* that time, with a grey-and-black strip beside the older lines and along the timeline up to that point.
 - 📡 Clicking the word *History* in the top bar goes back to Live.

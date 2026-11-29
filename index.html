@@ -14,7 +14,7 @@
   body.hide-emoji .ico .emo, body:not(.hide-emoji) .ico svg { display:none; }
   body { margin:0; background:var(--bg); color:var(--fg); font:calc(15px * var(--fs))/1.45 "Segoe UI",system-ui,sans-serif; }
 
-  header { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center;
+  header { position:sticky; top:0; z-index:6; /* over the chat bar: its menus drop across it */ display:flex; gap:12px; align-items:center;
            padding:8px 14px; background:var(--panel); border-bottom:1px solid var(--line); }
   header .where { flex:1; min-width:0; color:var(--muted); font-size:calc(13px * var(--fs)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   header .where b { color:var(--fg); font-weight:600; }
@@ -64,7 +64,7 @@
   .tbtn .n { color:var(--muted); font-size:calc(12px * var(--fs)); }
   body.hide-align .tbtn.step { display:none; } /* ⏫ ⏬ need 🔄️ */
   [data-i] { scroll-margin-top:96px; } /* below the header and the chat bar */
-  .colbar { position:sticky; top:41px; z-index:4; display:flex; align-items:center; gap:8px; padding:7px 12px; font-size:calc(12px * var(--fs));
+  .colbar { position:sticky; top:41px; z-index:5; /* over the connectors (#links): its menus too */ display:flex; align-items:center; gap:8px; padding:7px 12px; font-size:calc(12px * var(--fs));
             background:var(--panel); border-bottom:1px solid var(--line); }
   .colbar .fill { flex:1; }
   /* 📌 where a memory, diary entry or OmniSight picture was made; its card is in the context column */
@@ -89,7 +89,7 @@
   /* edged like the player's turn box (thick sides, thin top and bottom). Over its right two thirds, faint > chevrons in the cell's
      colour: arms at 60°, 18 px thick with 18 px between them, only whole ones (mask-repeat: space), each as tall as the band
      (it scales with it, angle kept), the arms running just off the top and bottom. Filled shapes, so the tips are points, never bevelled */
-  .divider.cell { position:relative; isolation:isolate; padding:6px 10px; border-radius:6px; background:var(--band);
+  .divider.cell { margin:8px 0; /* the same gap above as below */ position:relative; isolation:isolate; padding:6px 10px; border-radius:6px; background:var(--band);
                   border:1.5px solid var(--edge); border-width:1.5px 5px; }
   .divider.cell::after { content:""; position:absolute; inset:0 8px 0 33%; z-index:-1; pointer-events:none; background:var(--name); opacity:.04;
     mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 36 56'%3E%3Cpath d='M18 0L36 31 18 62H0L18 31 0 0z'/%3E%3C/svg%3E") center / auto 100% space no-repeat; }
@@ -141,6 +141,7 @@
   /* Right column: the context column. */
   .side { position:fixed; top:41px; right:0; bottom:35px; z-index:3; /* between header and scrubber; top set from the header by layout() */ width:var(--dw); display:none; flex-direction:column;
           background:var(--panel); border-left:1px solid var(--line); box-shadow:-8px 0 24px #0009; }
+  .side:has(details[open]) { z-index:5; } /* a menu open in its header: over the connectors meanwhile */
   .side.open { display:flex; }
   #shot { max-width:min(1400px, 94vw); max-height:94vh; padding:12px 14px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:10px; }
   #shot::backdrop, #about::backdrop { background:rgb(0 0 0 / .75); }
@@ -156,6 +157,16 @@
   #shot .foot { font-size:calc(12px * var(--fs)); color:var(--muted); margin-top:6px; }
   #shot .who .x, #shot .who .picon { margin-left:auto; } /* 🧾, then × (a chat line: × alone) */
   #shot .who .picon + .x { margin-left:0; }
+  /* 🔍 find in the popup (popFind): before 🧾 and ×, which then sit right beside it */
+  #shot .who .pfind { margin-left:auto; display:inline-flex; align-items:center; gap:2px; align-self:center; }
+  #shot .who .pfind + .picon, #shot .who .pfind + .x { margin-left:0; }
+  .pfind:not(.on) :is(.tbtn, .n), .pfind .n:empty { display:none; } /* as the top bar's: ×, the count and ▲ ▼ once you type */
+  .pfind .n { font-size:calc(12px * var(--fs)); color:var(--muted); margin:0 4px; }
+  .pfind .clr { font-size:1.45em; line-height:1; }
+  .pfind input { transition:width .15s; }
+  .pfind input:not(:focus):placeholder-shown { width:26px; border-color:transparent; background:none; cursor:pointer; } /* just 🔍 until clicked */
+  .pfind input:not(:focus):placeholder-shown::placeholder { color:transparent; }
+  mark.pf { background:#c9a44040; color:inherit; border-radius:2px; } mark.pf.cur { background:#e8c46a; color:#111; }
   #shot .who .picon.none { cursor:help; } /* no prompt: hover for why */
   #shot.withprompt .who .picon { opacity:1; color:var(--fg); } /* shown */
   #shot .ppane { display:none; }
@@ -206,8 +217,9 @@
   #linkflash path { fill:none; stroke:var(--fg); stroke-width:2; }
   #link.on { display:block; } body:has(#link.on) .mark.now::before { display:none; }
   .mark.now { color:var(--fg); } .mark.now::after { opacity:.6; } .mark.now::before { opacity:.8; } /* the outlined card's 📌 line: dashed like the rest, a little brighter */
-  #npc { width:170px; padding-left:24px !important; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 5px; font-size:calc(12.5px * var(--fs)); }
-  #npc::-webkit-search-cancel-button { display:none; } /* too small to hit: the × beside it clears */
+  #npc, .pfind input { width:170px; padding-left:24px !important; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 5px; font-size:calc(12.5px * var(--fs)); }
+  #npc:focus, .pfind input:focus { outline:1px solid var(--muted); outline-offset:-1px; } /* inside the box: the popup's scrolling top edge would cut an outside ring */
+  #npc::-webkit-search-cancel-button,.pfind input::-webkit-search-cancel-button, .pfind input::-webkit-calendar-picker-indicator { display:none !important; } /* the popup's: no list arrow, names still offered as you type */ /* too small to hit: the × beside it clears */
   #nclear { font-size:1.45em; line-height:1; }
   body.npcf .npcout { display:none !important; } body:not(.finding) .npcstep { display:none; }
   .findbar { display:inline-flex; align-items:center; gap:2px; margin:0 6px; position:relative; }
@@ -261,7 +273,7 @@
   .pcut > div + div { border-top:4px double #4f8f4f; padding-top:4px; color:#7fbf7f; } /* below: prompts there, in green */
   .pcut > div + div .picon { color:inherit; opacity:1; }
   .pcut > div:first-child { position:relative; }
-  .pcut > div:first-child::before { content:""; position:absolute; left:-14px; width:11px; top:-100000px; bottom:0; pointer-events:none; }
+  .pcut > div:first-child::before { content:""; position:absolute; left:-14px; width:11px; top:calc(-1 * var(--reach, 100000px)); bottom:0; /* up to main's top, which clips it: --reach is set to the real distance (reachCut), since a far-off top blurs the stripes */ pointer-events:none; }
   .pcut .picon { cursor:default; }
   .pcutbar { position:absolute; left:0; top:-5px; height:4px; z-index:2; --a:#444; --b:#111; } /* hover: why; a click jumps there like the timeline */
   /* ◢ the popup's resize corner (with its prompt shown); .sized: a size you dragged it to, the panes fill it */
@@ -404,7 +416,7 @@
 <header>
   <span class="dot" id="dot" title="server"></span>
   <span class="where" id="where">Waiting for SkyrimNet on <b id="host"></b>…</span>
-  <span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
+  <span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
   <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span>
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
@@ -1002,17 +1014,18 @@ function updatePosition() {
   drawLink(); // after the column has moved: one layout
 }
 // Connectors, circuit style: each 📌 marker on screen runs on from the chat's edge to its card, turning down or up in a
-// lane of its own in the gutter, chosen so no two cross (routeLinks()); one level with its card goes straight in. The
-// outlined card's is drawn bright, and keeps its turn when its card is scrolled off (then to the column's top or bottom
-// edge). linkEnds()/linkPath() only read layout; drawLink() writes it.
+// lane of its own in the gutter, chosen so no two cross (routeLinks()); one level with its card goes straight in. A card
+// whose marker is scrolled off comes in from the chat's top or bottom edge, in its lane. The outlined card's is drawn
+// bright, and keeps its turn when its card is scrolled off too (then to the column's top or bottom edge).
+// linkEnds()/linkPath() only read layout; drawLink() writes it.
 let linkCard = null; const LINK_TURN = 28; // px before the column: where a connector turns with no lane picked
 function linkEnds(x) {
   const a = x && (x.mark?.offsetParent ? x.mark : rows[x.at]?.node), t = x?.node.querySelector(".who");
   if (!a?.offsetParent || !t?.offsetParent) return null; // a hidden marker (📌 menu, 👤 filter): from its chat line instead
   const top = $("cbar").getBoundingClientRect().bottom, bottom = $("scrub").getBoundingClientRect().top;
   const ar = a.getBoundingClientRect(), tr = t.getBoundingClientRect(), col = $("mem").getBoundingClientRect(), card = x.node.getBoundingClientRect();
-  const y0 = ar.top + ar.height / 2;
-  if (y0 < top || y0 > bottom) return null;
+  const mid = ar.top + ar.height / 2, gone = mid < top ? top : mid > bottom ? bottom : null; // the marker scrolled off the chat
+  const y0 = gone ?? mid;
   let x0; // where the connector starts: after the marker's text (its own dashed line is hidden), or after a line's box
   if (a.matches(".mark")) { const words = document.createRange(); words.selectNodeContents(a); x0 = words.getBoundingClientRect().right + 7; } // not its ::after line
   else {
@@ -1021,15 +1034,17 @@ function linkEnds(x) {
     x0 = box.getBoundingClientRect().right + 4;
   }
   const away = card.bottom < top + 20 ? top + 4 : card.top > bottom - 20 ? bottom - 4 : null; // the card scrolled off the column
+  if (gone != null && away != null) return null; // both ends off screen
   // to the title line, or, with that scrolled off, to the nearest part of the card still on screen
   const y1 = away ?? Math.min(Math.max(tr.top + tr.height / 2, top + 10, card.top + 10), bottom - 10, card.bottom - 10);
-  return { y0, y1, x0, away: away != null, level: away == null && y0 >= card.top + 6 && y0 <= card.bottom - 6, cardLeft: card.left + 4, colLeft: col.left };
+  return { y0, y1, x0, away: away != null, gone: gone != null, level: away == null && gone == null && y0 >= card.top + 6 && y0 <= card.bottom - 6, cardLeft: card.left + 4, colLeft: col.left };
 }
 function linkPath(x) {
   const e = linkEnds(x);
   if (!e) return null;
   if (e.level) return `M${e.x0},${e.y0}H${e.cardLeft}`;
-  return `M${e.x0},${e.y0}H${x.lane ?? e.colLeft - LINK_TURN}V${e.y1}` + (e.away ? "" : `H${e.cardLeft}`);
+  const lx = x.lane ?? e.colLeft - LINK_TURN;
+  return (e.gone ? `M${lx},${e.y0}` : `M${e.x0},${e.y0}H${lx}`) + `V${e.y1}` + (e.away ? "" : `H${e.cardLeft}`);
 }
 // Lanes: x positions in the gutter, 7px apart. Each connector in turn takes the first lane from the column outwards whose
 // segments clash with none placed so far, else the one clashing least; running along another counts worse than a crossing.
@@ -1039,7 +1054,11 @@ function linkPath(x) {
 function routeLinks() {
   const list = [];
   for (const x of side) {
-    if (x !== linkCard) { const m = x.mark?.getBoundingClientRect(); if (!m?.height || m.bottom < 0 || m.top > innerHeight) continue; } // off screen: cheap skip
+    if (x !== linkCard) { // cheap skips: a hidden marker, or a card off screen (one whose marker is off screen still comes in from the chat's edge)
+      if (!x.mark?.offsetParent) continue;
+      const c = x.node.getBoundingClientRect();
+      if (!c.height || c.bottom < 0 || c.top > innerHeight) continue;
+    }
     const e = linkEnds(x);
     if (e && (!e.away || x === linkCard)) list.push([x, e]);
   }
@@ -1051,7 +1070,7 @@ function routeLinks() {
   for (let lx = right; lx >= left - .5 || !lanes.length; lx -= step) lanes.push(lx);
   // segments: ["h", y, x1, x2] or ["v", x, y1, y2]
   const segs = (e, lx) => e.level ? [["h", e.y0, e.x0, e.cardLeft]]
-    : [["h", e.y0, e.x0, lx], ["v", lx, e.y0, e.y1], ...(e.away ? [] : [["h", e.y1, lx, e.cardLeft]])];
+    : [...(e.gone ? [] : [["h", e.y0, e.x0, lx]]), ["v", lx, e.y0, e.y1], ...(e.away ? [] : [["h", e.y1, lx, e.cardLeft]])];
   const inside = (v, a, b) => v > Math.min(a, b) + 1 && v < Math.max(a, b) - 1;
   const overlap = (a1, a2, b1, b2) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2)) > 1;
   const clash = (s, t) => s[0] === t[0]
@@ -1179,7 +1198,13 @@ const markFollow = () => document.body.classList.toggle("follow-paused", !atEndN
 addEventListener("scroll", markFollow, { passive: true });
 addEventListener("resize", markFollow);
 // 📡 switched on: go to the end, where following starts
-document.querySelector("[data-toggle=autoscroll]").addEventListener("change", ev => { if (ev.target.checked) scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }); });
+const toEnd = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+document.querySelector("[data-toggle=autoscroll]").addEventListener("change", ev => { if (ev.target.checked) toEnd(); });
+document.querySelector("[data-toggle=autoscroll]").parentElement.addEventListener("click", ev => { // dashed (on, waiting): resume, not off
+  if (ev.target.matches("input") || !ev.currentTarget.firstChild.checked || !document.body.classList.contains("follow-paused")) return;
+  ev.preventDefault();
+  toEnd();
+});
 document.querySelector("[data-toggle=bytime]").addEventListener("change", () => { renderScrubber(); updatePosition(); });
 scrub.addEventListener("pointerdown", ev => { scrub.setPointerCapture(ev.pointerId); jump(ev, false); });
 scrub.addEventListener("pointermove", ev => { if (ev.buttons) jump(ev, false); });
@@ -1378,11 +1403,11 @@ function showShot(x, who, body, prompt, extra, layout = "") { // extra: a node t
   const d = $("shot"), w = who.cloneNode(true), main = el("div", "pmain"), pane = $("ppane");
   const b = el("span", "picon" + (x.noPrompt ? " none" : "")), close = el("span", "x", "×");
   b.append(icon("🧾", "file-text"));
-  b.title = x.noPrompt ? "No prompt: " + x.noPrompt : "Show or hide the prompt that wrote this, beside it";
+  b.title = x.noPrompt ? "No prompt: " + x.noPrompt : "Show or hide the prompt that wrote this";
   close.title = "Close (Esc)";
   close.addEventListener("click", () => d.close());
   w.querySelector(".picon")?.remove(); // the card's own, cloned with its header
-  w.append(...layout === "line" ? [close] : [b, close]); // 🧾 by ×
+  w.append(popFind(d), b, close); // 🔍 find, 🧾, ×
   main.append(w, ...body);
   if (d.open) d.close();
   d.classList.toggle("stacked", !!stacked);
@@ -1392,7 +1417,8 @@ function showShot(x, who, body, prompt, extra, layout = "") { // extra: a node t
   wholeOnce = false; focusOnce = null; // a new popup follows the picks again
   d.classList.remove("withprompt", "nohit");
   sizePopup(d);
-  if (x.noPrompt) { fillPrompt = null; return d.showModal(); } // nothing to show beside it: the greyed 🧾's tooltip says why
+  const open = () => { d.showModal(); document.activeElement?.blur(); }; // showModal focuses 🔍's box, which would open it out
+  if (x.noPrompt) { fillPrompt = null; return open(); } // nothing to show beside it: the greyed 🧾's tooltip says why
   const fill = fillPrompt = async () => {
     dbody.replaceChildren(el("div", "note", "Loading request log…"));
     $("dtocw").hidden = $("dsect").hidden = true;
@@ -1401,12 +1427,77 @@ function showShot(x, who, body, prompt, extra, layout = "") { // extra: a node t
     if (nodes.hit) x.lines?.(nodes.hit, nodes.reqs);
     dbody.replaceChildren(...nodes, ...(extra ? [extra()] : []));
     d.classList.toggle("nohit", !nodes.hit); sizePopup(d); // only a note: no room kept for a prompt
+    if (!nodes.hit) { b.classList.add("none"); b.title = "No prompt: " + (dbody.querySelector(".note")?.textContent.trim() || "none found"); } // a chat line's 🧾 learns it only now
     buildToc();
   };
   const show = on => { d.classList.toggle("withprompt", on); sizePopup(d); if (on && !dbody.childNodes.length) fill(); };
   b.addEventListener("click", () => show(!d.classList.contains("withprompt")));
-  d.showModal();
+  open();
   show(!!prompt);
+}
+
+// 🔍 in a popup's header: finds words (or a name from the filter's list) in what the popup shows, its text and the prompt
+// beside it, marks them, and steps through them with ▲ ▼ (Enter, Shift+Enter). Text in a closed block isn't searched. The
+// prompt is filled and redrawn after the popup opens (source view, 🏷️ sections), so a change there marks it again.
+let pf = null; // the open popup's find: { box, n, marks, cur }
+const pfObs = new MutationObserver(() => pf && pfRun(false));
+function popFind(d) {
+  // built like the top bar's 🔍 filter: the icon inside the box, ×, the count and ▲ ▼ once there's something to find
+  const wrap = el("span", "findbar pfind"), box = el("input"), n = el("span", "n"), up = el("span", "tbtn", "▲"), down = el("span", "tbtn", "▼"), clear = el("span", "tbtn clr", "×");
+  box.type = "search"; box.placeholder = "Find: name or words"; box.setAttribute("list", "npcnames");
+  box.title = "Find words or a name in this popup and its prompt (Enter: next, Shift+Enter: previous)";
+  up.title = "Previous match"; down.title = "Next match"; clear.title = "Clear";
+  wrap.append(el("span", "srch", "🔍"), box, clear, n, up, down);
+  clear.addEventListener("click", () => { box.value = ""; pfRun(false); box.focus(); });
+  pf = { box, n, marks: [], cur: -1, d };
+  box.addEventListener("input", () => pfRun(true));
+  box.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); pfStep(ev.shiftKey ? -1 : 1); } });
+  up.addEventListener("click", () => pfStep(-1));
+  down.addEventListener("click", () => pfStep(1));
+  pfObs.disconnect();
+  pfObs.observe(dbody, { childList: true, subtree: true });
+  return wrap;
+}
+function pfRun(scroll) {
+  const { box, n, d } = pf, q = box.value.trim().toLowerCase();
+  const parents = new Set();
+  for (const m of pf.marks) if (m.isConnected) { parents.add(m.parentNode); m.replaceWith(m.textContent); }
+  parents.forEach(p => p.normalize());
+  pf.marks = []; pf.cur = -1;
+  if (q.length > 1) {
+    const walk = document.createTreeWalker(d, NodeFilter.SHOW_TEXT, { acceptNode: t => {
+      const p = t.parentElement;
+      if (!p || p.closest(".pfind, [hidden], select, option, .pbar") || p.closest("details:not([open])") && !p.closest("summary")) return NodeFilter.FILTER_REJECT;
+      return t.data.toLowerCase().includes(q) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    const hits = [];
+    while (walk.nextNode()) hits.push(walk.currentNode);
+    for (const t of hits) { // split each text node around its matches
+      const low = t.data.toLowerCase(), frag = document.createDocumentFragment();
+      let at = 0;
+      for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, i + q.length)) {
+        frag.append(t.data.slice(at, i));
+        const m = el("mark", "pf", t.data.slice(i, i + q.length));
+        frag.append(m); pf.marks.push(m);
+        at = i + q.length;
+      }
+      frag.append(t.data.slice(at));
+      t.replaceWith(frag);
+    }
+  }
+  pfObs.takeRecords(); // our own marks are not a redraw
+  n.textContent = q.length > 1 ? (pf.marks.length ? `${pf.marks.length}` : "none") : "";
+  pf.box.parentNode.classList.toggle("on", !!q);
+  if (scroll && pf.marks.length) pfStep(1);
+}
+function pfStep(dir) {
+  const ms = pf.marks;
+  if (!ms.length) return;
+  ms[pf.cur]?.classList.remove("cur");
+  pf.cur = (pf.cur + dir + ms.length) % ms.length;
+  ms[pf.cur].classList.add("cur");
+  ms[pf.cur].scrollIntoView({ block: "center" });
+  pf.n.textContent = `${pf.cur + 1}/${ms.length}`;
 }
 
 // 🧾 on a memory, diary or OmniSight card (top line, after its kind): the card's popup (x.popup) with the prompt that wrote it beside it,
@@ -1660,9 +1751,9 @@ function sceneWho(x) {
   who.append(name, gameTime(x.gameTimeStr), rtSpan(x.time, "rt", "") || "", el("span", "kind", "view"), promptBtn(x));
   return who;
 }
-// The popup: the picture (when kept) and the description, with the vision request that wrote it beside them.
+// The popup: the picture (when kept) and the description, with the vision request that wrote it beside them (with no picture, below them).
 function sceneItem(x) {
-  x.popup = prompt => showShot(x, sceneWho(x), [scenePicture(x), md(x.description)], prompt);
+  x.popup = async prompt => showShot(x, sceneWho(x), [scenePicture(x), md(x.description)], prompt, null, await sceneShot(x.description) ? "" : "stack");
   return x;
 }
 function sceneCard(x) {
@@ -1731,10 +1822,15 @@ function markCut() {
     return l;
   };
   const d = el("div", "pcut");
-  d.append(line(true, "▲ prompts unavailable"), line(false, `▼ prompts available from ${from}`));
+  d.append(line(true, "▲ prompts unavailable"));
+  if (n < rows.length) d.append(line(false, `▼ prompts available from ${from}`)); // none after it: the ▲ half alone
   d.title = why;
   at.before(d);
+  reachCut();
 }
+// The strip above the divider reaches the top of the chat: its distance from the page's top, kept as the chat grows or shrinks.
+const reachCut = () => { const d = feed.querySelector(".pcut"); d?.style.setProperty("--reach", d.offsetTop + "px"); };
+new ResizeObserver(reachCut).observe(feed);
 
 // Why there's no prompt for something from time t (ms) whose text no reply in `reqs` contains.
 // x: the card, for memories (a memory tied to no chat event that no reply holds was written by a mod, not by a model).
@@ -2210,7 +2306,7 @@ function omniCard(x) {
     if (x.retaken) body.push(retakenNote(x));
     body.push(colourNames(x.description || ""));
     if (x.location) body.push(el("div", "foot", x.location));
-    showShot(x, who, body, prompt);
+    showShot(x, who, body, prompt, null, x.image ? "" : "stack"); // no picture: the text above its prompt
   };
   const popup = ev => { // the card's 📌 flash doesn't fire
     if (getSelection().toString()) return;
@@ -2362,7 +2458,7 @@ function buildColumnToggles() {
     l.append(box, text + " ", n);
     t.append(l);
     wireToggle(box);
-    css.push(`body.hide-${key} .memcard.${key}`); // the cards only: their 📌 markers have the 📌 menu
+    css.push(`body.hide-${key} .memcard.${key}`, `body.hide-mark-${key} .memcard.${key}`); // the cards; their 📌 markers off in the 📌 menu hide them too
   };
   if (SHOW_MEM) add("mem", "🧠", "Show memories", false);
   if (SHOW_DIARY) add("diary", "📔", "Show diary entries", false);
@@ -2403,7 +2499,7 @@ To rename or recolour it, add a column: group in config.yaml.`
   document.querySelector("#marks .panel").append(ml);
   wireToggle(mb);
   const st = el("style"), k = g.key; // the cards (their 📌 markers have the 📌 menu); !important beats layout rules
-  st.textContent = `body.hide-${k} .memcard.${k}, body.hide-modev .memcard.${k}, body.hide-mark-${k} .mark.${k} { display:none !important; }`;
+  st.textContent = `body.hide-${k} .memcard.${k}, body.hide-modev .memcard.${k}, body.hide-mark-${k} :is(.mark, .memcard).${k} { display:none !important; }`;
   document.head.append(st);
 }
 
@@ -2426,11 +2522,11 @@ function foldUndone(list) {
   }
   return out.sort((a, b) => a.at - b.at); // stable: each fold after the cards already at that line, its own after it
 }
-// A card kind switched off in the column header (a 🧩 group also by 🧩's own switch). The fold shows while any of its kinds does.
+// A card kind switched off in the column header (a 🧩 group also by 🧩's own switch) or by its 📌 markers' switch. The fold shows while any of its kinds does.
 const BUILT_KINDS = ["mem", "diary", "omni", "scene", "save"];
-const kindHidden = k => document.body.classList.contains("hide-" + k) || !BUILT_KINDS.includes(k) && document.body.classList.contains("hide-modev");
+const kindHidden = k => ["hide-" + k, "hide-mark-" + k].some(c => document.body.classList.contains(c)) || !BUILT_KINDS.includes(k) && document.body.classList.contains("hide-modev");
 document.addEventListener("change", ev => { // after the switch's own handler: the fold's card and marker follow it
-  const k = ev.target.dataset?.toggle;
+  const k = ev.target.dataset?.toggle?.replace(/^mark-/, "");
   if (k && (BUILT_KINDS.includes(k) || k === "modev" || GROUPS.some(g => g.key === k)) && side.some(x => x.kind === "undone")) { renderSide(); markInputs(); updatePosition(); }
 });
 function foldCard(f) {
@@ -2660,7 +2756,8 @@ function ingest(events) {
   renderScrubber();
   countLines();
   if ($("npc").value.trim()) npcFilter(); // 🔍: the new lines too
-  if (first || (atEnd && !document.body.classList.contains("hide-autoscroll"))) scrollTo(0, document.body.scrollHeight); // 📡 follow live
+  if (first) restorePos() || holdScroll(() => scrollTo(0, document.body.scrollHeight)); // a refresh's place, or the end
+  else if (atEnd && !document.body.classList.contains("hide-autoscroll")) scrollTo(0, document.body.scrollHeight); // 📡 follow live
   updatePosition();
   markFollow();
   return true;
@@ -2802,6 +2899,33 @@ function saveView() {
   if (archive) h.set("view", archive);
   history.replaceState(null, "", String(h) ? "#" + h : location.pathname + location.search);
 }
+// A refresh keeps your place: the line at the top (by event id) and how far down the screen it was. At the end, it opens at the end.
+// Per tab (sessionStorage), and only for the same view.
+const POS_KEY = "snev.pos", posView = () => archive || "live";
+addEventListener("pagehide", () => {
+  const r = rows[topIndex()];
+  if (!r?.node.isConnected || atEndNow()) return sessionStorage.removeItem(POS_KEY);
+  sessionStorage.setItem(POS_KEY, JSON.stringify({ view: posView(), id: r.e.id, off: r.node.getBoundingClientRect().top }));
+});
+function restorePos() { // after a view's first draw: true when it put you back
+  const p = JSON.parse(sessionStorage.getItem(POS_KEY) || "null");
+  if (p?.view !== posView()) return false; // the live feed drawn first while the saved view loads: wait for that one
+  sessionStorage.removeItem(POS_KEY);
+  const i = rows.findIndex(r => r.e.id === p.id);
+  if (i < 0) return false;
+  if (!rows[i].node.isConnected) drawWindow(i - WINDOW / 2, i + WINDOW / 2, -1);
+  holdScroll(() => scrollTo(0, scrollY + rows[i].node.getBoundingClientRect().top - p.off));
+  return true;
+}
+// Scroll there now, and again as cards, 📌 markers and notes arrive after a view's first draw, until it settles or you scroll.
+function holdScroll(fix) {
+  fix();
+  const ro = new ResizeObserver(() => fix()), stop = () => ro.disconnect();
+  ro.observe(feed);
+  setTimeout(stop, 4000);
+  for (const t of ["wheel", "keydown", "pointerdown", "touchstart"]) addEventListener(t, stop, { once: true });
+}
+history.scrollRestoration = "manual"; // restorePos does it, by line
 $("pt")?.addEventListener("change", ev => { archive = ev.target.value; saveView(); $("shot").close(); start(); });
 $("golive")?.addEventListener("click", ev => { // the word History: back to live (not the label's usual focus on the list)
   ev.preventDefault();

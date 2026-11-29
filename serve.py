@@ -80,7 +80,7 @@ def package(out_dir=None):
     version = (re.search(r"version (\d+\.\d+\.\d+(?:-[\w.]+)?)", page) or [None, "0.0.0"])[1]  # the About box's
     # Magelight reads a manifest's version as numbers only: 0.2.0, not 0.2.0-rc1
     manifest = {"modId": "Loreview", "name": "Loreview", "version": version.split("-")[0], "minHost": "1.9.0", "network": "loopback",
-                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7"}}}
+                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7", "hotkeyPause": True}}}  # F7 pauses the game
     out = os.path.join(out_dir or os.path.join(HERE, "dist"), f"Loreview-{version}.zip")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -918,7 +918,8 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as t, zipfile.ZipFile(package(t)) as z:  # the mod: the in-game view and the viewer, nothing else (dist/ untouched)
             names = set(z.namelist())
             assert names == {"Magelight/Loreview/manifest.json", "Magelight/Loreview/views/viewer/index.html"} | {PACKED.get(n, "SKSE/Plugins/Loreview/" + n) for n in SHIPPED}, names
-            assert json.loads(z.read("Magelight/Loreview/manifest.json"))["network"] == "loopback"
+            mf = json.loads(z.read("Magelight/Loreview/manifest.json"))
+            assert mf["network"] == "loopback" and mf["views"]["viewer"]["hotkeyPause"] is True
         assert AUTO_SAVE.match("Autosave2_A5DA4D24_0_44_Solitude_000007_20261127015759_1_1.ess") and AUTO_SAVE.match("Quicksave0_x.ess")
         assert not AUTO_SAVE.match("omega-c.ess") and not AUTO_SAVE.match("Save1_DB837310_0_42_Whiterun_000001_20261125231926_1_1.ess")
         assert MENU_SAVE.match("Save12_DB837310_0_42_Whiterun") and not MENU_SAVE.match("Saves-before-boss")
