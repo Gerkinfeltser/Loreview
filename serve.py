@@ -112,8 +112,13 @@ def config_text():
 
 def ingame_hotkey():
     """For ☰: the in-game view's hotkey, from the manifest the game sees. A copy in overwrite (or Data) wins over the mod's."""
-    over = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(folder()))), MANIFEST) if MODLISTS else None
-    for p in (over, os.path.join(ROOT, MANIFEST)):
+    base = os.path.dirname(os.path.dirname(os.path.dirname(folder()))) if MODLISTS else None
+    over = os.path.join(base, MANIFEST) if base else None
+    # then this copy's own, then (MO2, for a copy that isn't the installed one: this repository, say) the mods beside overwrite
+    # ponytail: the newest manifest, not the profile's enabled mod; read modlist.txt if a disabled copy ever wins
+    mods = sorted(glob.glob(os.path.join(os.path.dirname(base), "mods", "*", MANIFEST)), key=os.path.getmtime, reverse=True) \
+        if base and os.path.basename(base).lower() == "overwrite" else []
+    for p in (over, os.path.join(ROOT, MANIFEST), *mods):
         try:
             with open(p, encoding="utf-8") as f:
                 m = json.load(f)
@@ -913,6 +918,14 @@ if __name__ == "__main__":
                 with open(mf, "w", encoding="utf-8") as f:
                     json.dump(body, f)
                 assert ingame_hotkey() == {"hotkey": key, "manifest": mf, "copy": mf if MODLISTS else None}, ingame_hotkey()
+            # a copy that isn't installed finds the one in the MO2 modlist's mods
+            mo, ROOT = os.path.join(t, "mo"), os.path.join(t, "none")
+            folder = lambda: os.path.join(mo, "overwrite", "SKSE", "Plugins", "SkyrimNet")
+            mf = os.path.join(mo, "mods", "Loreview-x", MANIFEST)
+            os.makedirs(os.path.dirname(mf))
+            with open(mf, "w", encoding="utf-8") as f:
+                json.dump({"views": {"viewer": {"hotkey": "F9"}}}, f)
+            assert ingame_hotkey() == ({"hotkey": "F9", "manifest": mf, "copy": os.path.join(mo, "overwrite", MANIFEST)} if MODLISTS else {"hotkey": None}), ingame_hotkey()
         ROOT, folder = real
         import zipfile
         with tempfile.TemporaryDirectory() as t, zipfile.ZipFile(package(t)) as z:  # the mod: the in-game view and the viewer, nothing else (dist/ untouched)
