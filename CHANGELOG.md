@@ -7,7 +7,7 @@ What changed for someone using the page, newest first. The README describes how 
 ### 2026-11-29
 
 - 📌 *Where each kind shows* moved to the top bar: a row per kind (🧠 📔 📷 👁️ 💾 and each 🧩 mod group), each with a 📌 chat tick for its markers and a ▤ column tick for its cards, so a kind can show in both, either or neither. It replaces the chat bar's 📌 menu, the column's 🧠 📔 📷 👁️ 💾 buttons and its 🧩 menu. A ⏪ fold's marker hides with its kinds' markers.
-- 💬 The chat bar reads narration, dialogue, thoughts, a 🧾 menu for the notes under replies (🧠 recalled memories, 🏞️ new scenes, or all at once), 🤝 actions, then, after a divider, 🗣️ background chatter and 🎮 the game's own dialogue.
+- 💬 The chat bar reads 📖 narration (🧾 before, which is the prompt everywhere else), dialogue, thoughts, a 🧾 menu for the notes under replies (🧠 recalled memories, 🏞️ new scenes, or all at once), 🤝 actions, then, after a divider, 🗣️ background chatter and 🎮 the game's own dialogue.
 - 🔍 The top bar's filter is just 🔍 until you click it or press `/`, and stays open while it holds something.
 - 📡 is shown only in Live, as nothing arrives in History (🔚 goes to the end there). Switching it on, or clicking it while it's dashed, goes to the end the way 🔚 does: after a jump back in a long playthrough, its last lines are drawn first, and the column goes to its end too.
 - ⚡ Scrolling does about an eighth of the work it did (~5 ms a step instead of ~43 ms on a 2,000-line view with 566 cards), so it stays smooth on slower PCs and in game.

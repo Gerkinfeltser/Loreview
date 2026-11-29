@@ -960,6 +960,29 @@ if __name__ == "__main__":
         assert all(save_file(SN, n) is None for n in ("../x.ess", r"..\x.ess", "C:x.ess", "a/b.ess", "x.txt", ""))
         pics = [save_pic(save_file(SN, x["file"])) for x in sv[-10:]]
         assert all(x is None or x[1:4] == b"PNG" for x in pics) and (not sv or any(pics)), "save pictures read wrong"
+        # the routes end to end, on a free port: Host guard, and the CORS header only for the in-game page
+        import http.client
+        import threading
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        game, site = "Mozilla/5.0 Ultralight/1.4.0", "Mozilla/5.0 Chrome/131"
+        SEEN.update((game, site))  # no "In-game view connected" lines from the test
+
+        def get(path, host="localhost", **h):
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=10)
+            c.request("GET", path, headers={"Host": host, **h})
+            r = c.getresponse()
+            out = r.status, r.getheader("Access-Control-Allow-Origin"), r.read()
+            c.close()
+            return out
+        for route in ("/local/hotkey", "/config.yaml", "/local/modlists"):
+            assert get(route, "evil.example")[0] == 403, route  # DNS rebinding
+            code, acao, body = get(route)
+            assert code == 200 and acao is None, (route, code, acao)
+            assert get(route, **{"Origin": "null", "User-Agent": game})[:2] == (200, "null"), route
+            assert get(route, **{"Origin": "null", "User-Agent": site})[1] is None, route  # a website's sandboxed frame
+        assert "hotkey" in json.loads(get("/local/hotkey")[2])
+        srv.shutdown()
         print(f"saves: {len(sv)} you made in {len(save_dirs(SN))} folders, {len(tagged)} tagged by SkyrimNet, {len(live)} in the newest playthrough")
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
         print(f"ok: {len(p)} playthroughs, {len(r)} logged prompts, {sum(1 for x in r if x['response_payload'])} with responses")
