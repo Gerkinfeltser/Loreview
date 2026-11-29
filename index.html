@@ -184,7 +184,7 @@
   ::-webkit-scrollbar-thumb { background:#4a505c padding-box; border:5px solid transparent; border-radius:10px; box-shadow:inset 0 1px 0 #ffffff1f; }
   ::-webkit-scrollbar-thumb:hover { background-color:#666d7b; }
   @supports not selector(::-webkit-scrollbar) { * { scrollbar-color:#4a505c #0b0c0f; } }
-  html:has(#shot[open]) { overflow:hidden; }
+  html.popup { overflow:hidden; } /* #shot open (a class, not :has(), which made every change to the page restyle all of it) */
   #dbody, #shot .pmain, .menu .panel { overscroll-behavior:contain; }
   .ppane .pbar { display:flex; align-items:center; gap:10px; padding-bottom:6px; border-bottom:1px solid var(--line); }
   #shot.withprompt .pmain { flex:1 1 45%; min-width:0; max-height:calc(94vh - 30px); overflow:auto; }
@@ -200,7 +200,8 @@
   .side .top .title { flex:1; min-width:0; display:flex; align-items:center; gap:10px; white-space:nowrap; } /* no overflow:hidden: it would clip the 🧩 menu */
   .side .x, #shot .x { cursor:pointer; color:var(--muted); font-size:calc(20px * var(--fs)); line-height:1; padding:0 4px; }
   .side .body { overflow:auto; padding:10px 14px 30px; font-size:calc(13px * var(--fs)); position:relative; }
-  .memcard { margin:0 0 8px; padding:7px 11px; border-radius:10px; border:1px solid; cursor:pointer; line-height:1.4; transition:opacity .2s; }
+  .memcard { margin:0 0 8px; padding:7px 11px; border-radius:10px; border:1px solid; cursor:pointer; line-height:1.4; transition:opacity .2s;
+             isolation:isolate; } /* a layer of its own already, so dimming it (.future) doesn't rebuild the page's layers: ~18 ms a card, while scrolling */
   .memcard .who { display:flex; gap:8px; align-items:baseline; margin:0 0 2px; font-size:calc(12px * var(--fs)); color:var(--muted); } /* flush with the card's text and picture */
   .memcard .who b { font-size:calc(13px * var(--fs)); }
   .memcard .who .kind { margin-left:auto; font:600 calc(10px * var(--fs))/1 "Segoe UI",sans-serif; letter-spacing:.06em; text-transform:uppercase; }
@@ -215,7 +216,7 @@
   #links > path { fill:none; stroke:currentColor; stroke-width:1; stroke-dasharray:3 3; opacity:.6; }
   #linkflash { position:fixed; inset:0; width:100%; height:100%; z-index:4; pointer-events:none; opacity:0; color:var(--fg); }
   #linkflash path { fill:none; stroke:var(--fg); stroke-width:2; }
-  #link.on { display:block; } body:has(#link.on) .mark.now::before { display:none; }
+  #link.on { display:block; } body.link-on .mark.now::before { display:none; } /* a class, not body:has(#link.on): see html.popup */
   .mark.now { color:var(--fg); } .mark.now::after { opacity:.6; } .mark.now::before { opacity:.8; } /* the outlined card's 📌 line: dashed like the rest, a little brighter */
   #npc, .pfind input { width:170px; padding-left:24px !important; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 5px; font-size:calc(12.5px * var(--fs)); }
   #npc:focus, .pfind input:focus { outline:1px solid var(--muted); outline-offset:-1px; } /* inside the box: the popup's scrolling top edge would cut an outside ring */
@@ -951,14 +952,18 @@ function sunWave() {
 }
 
 // Index of the event at the top of the viewport (what you're reading).
+// The line at the top of the chat: the first drawn line (not hidden by a filter) ending below the chat bar. A binary search,
+// as the drawn lines run down the page in order: a dozen reads, where probing the screen with elementFromPoint took ~12 ms.
 function topIndex() {
-  const y0 = $("cbar").getBoundingClientRect().bottom;
-  const x = feed.getBoundingClientRect().left + 60; // inside your turns too (shifted right by 40px)
-  for (let y = y0 + 4; y < y0 + 120; y += 8) {
-    const h = document.elementFromPoint(x, y), n = h?.closest("[data-i]") || h?.closest(".grp")?.querySelector("[data-i]"); // a box's frame or name: its first line
-    if (n) return +n.dataset.i;
+  const y = $("cbar").getBoundingClientRect().bottom + 4, end = Math.min(drawEnd, rows.length);
+  const shown = i => { while (i < end && !rows[i].node.offsetParent) i++; return i; };
+  let lo = drawStart, hi = end;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1, j = shown(mid);
+    if (j < end && rows[j].node.getBoundingClientRect().bottom > y) hi = mid; else lo = mid + 1;
   }
-  return rows.length - 1;
+  const i = shown(lo);
+  return i < end ? i : rows.length - 1;
 }
 
 // Where ⤓ last scrolled the column (it scrolls again only when that changes, so a glide isn't restarted every frame).
@@ -967,14 +972,8 @@ function updatePosition() {
   if (!rows.length) { linkCard = null; return drawLink(); }
   const atEnd = innerHeight + scrollY >= document.body.scrollHeight - 40; // following live: show the newest
   const i = atEnd ? rows.length - 1 : topIndex(), e = rows[i].e;
-  cursor.style.display = "block";
-  const pct = tlX[i] * 100;
-  cursor.style.left = pct + "%";
-  $("curtime").textContent = gameTimeText(e.gameTimeStr || "");
-  $("curtime").classList.toggle("flip", pct > 60);
-  for (const s of segs) s.div.classList.toggle("on", i >= s.start && i <= s.end);
-  const w = $("where");
-  w.replaceChildren(el("b", null, place(e)), " · ", gameTime(e.gameTimeStr));
+  // Every layout read comes before the writes (the header, the timeline cursor, the cards' classes): one read after a write
+  // lays out the whole page again, ~10 ms at 40k nodes, and this runs on every scroll frame.
   // Cards: dim the ones whose 📌 marker (or line) is still below the chat on screen; outline the one whose marker is
   // nearest the middle of the chat, and keep it in view. 🔄️ places cards beside their lines already, so nothing is
   // dimmed or outlined there; that card only gets its bright 📌 line and connector, as cards drift from their lines.
@@ -991,19 +990,12 @@ function updatePosition() {
   let now = null, best = Infinity;
   side.forEach((m, k) => { if (ys[k] != null && shown[k] && Math.abs(ys[k] - mid) < best) { best = Math.abs(ys[k] - mid); now = m; } });
   linkCard = now;
-  side.forEach((m, k) => {
-    m.node.classList.toggle("future", !aligned() && ys[k] != null && ys[k] > bottom);
-    if (m !== now) { m.node.classList.remove("now"); m.mark?.classList.remove("now"); }
-  });
-  const mb = $("mbody");
-  if (aligned()) { // 🔄️ beside their lines
+  const mb = $("mbody"), al = aligned();
+  if (al) { // 🔄️ beside their lines
     if (sizes() !== alignKey) alignSide();
     mb.scrollTop = alignScroll(mb) + alignShort * Math.min(1, Math.max(0, 1 - toEnd / innerHeight));
-    now?.mark?.classList.add("now");
   }
   else if (now) {
-    now.node.classList.add("now");
-    now.mark?.classList.add("now"); // its 📌 line lit up too
     const top = Math.round(now.node.offsetTop - mb.clientHeight / 2 + now.node.offsetHeight / 2);
     if (top !== colTarget && !$("mem").matches(":hover") && !document.body.classList.contains("hide-memscroll")) {
       // glide to the new current card (a far one, such as after picking another view, is jumped to)
@@ -1011,7 +1003,20 @@ function updatePosition() {
       mb.scrollTo({ top, behavior: Math.abs(top - mb.scrollTop) > 3 * mb.clientHeight ? "instant" : "smooth" });
     }
   }
-  drawLink(); // after the column has moved: one layout
+  drawLink(); // after the column has moved (scrolling lays nothing out), before the writes below; it reads, then writes its own
+  side.forEach((m, k) => {
+    m.node.classList.toggle("future", !al && ys[k] != null && ys[k] > bottom);
+    if (m !== now) { m.node.classList.remove("now"); m.mark?.classList.remove("now"); }
+  });
+  if (now && !al) now.node.classList.add("now");
+  now?.mark?.classList.add("now"); // its 📌 line lit up too
+  cursor.style.display = "block";
+  const pct = tlX[i] * 100;
+  cursor.style.left = pct + "%";
+  $("curtime").textContent = gameTimeText(e.gameTimeStr || "");
+  $("curtime").classList.toggle("flip", pct > 60);
+  for (const s of segs) s.div.classList.toggle("on", i >= s.start && i <= s.end);
+  $("where").replaceChildren(el("b", null, place(e)), " · ", gameTime(e.gameTimeStr));
 }
 // Connectors, circuit style: each 📌 marker on screen runs on from the chat's edge to its card, turning down or up in a
 // lane of its own in the gutter, chosen so no two cross (routeLinks()); one level with its card goes straight in. A card
@@ -1108,6 +1113,7 @@ function drawLink() {
   const dims = list.filter(([x]) => x !== linkCard).map(([x]) => linkPath(x)).filter(Boolean);
   const nocard = new Set(side.filter(x => x.mark?.offsetParent && !x.node.offsetParent));
   $("link").classList.toggle("on", !!d);
+  document.body.classList.toggle("link-on", !!d);
   if (d) $("link").lastChild.setAttribute("d", d);
   const svg = $("links");
   svg.replaceChildren(svg.firstChild, ...dims.map(pd => { // its <defs>, then the connectors
@@ -1417,7 +1423,7 @@ function showShot(x, who, body, prompt, extra, layout = "") { // extra: a node t
   wholeOnce = false; focusOnce = null; // a new popup follows the picks again
   d.classList.remove("withprompt", "nohit");
   sizePopup(d);
-  const open = () => { d.showModal(); document.activeElement?.blur(); }; // showModal focuses 🔍's box, which would open it out
+  const open = () => { d.showModal(); document.documentElement.classList.add("popup"); document.activeElement?.blur(); }; // showModal focuses 🔍's box, which would open it out
   if (x.noPrompt) { fillPrompt = null; return open(); } // nothing to show beside it: the greyed 🧾's tooltip says why
   const fill = fillPrompt = async () => {
     dbody.replaceChildren(el("div", "note", "Loading request log…"));
@@ -1913,7 +1919,7 @@ function openPrompt(i) {
   }, "line");
   rows[i].node.classList.add("sel"); // until the popup closes
 }
-$("shot").addEventListener("close", () => { for (const n of document.querySelectorAll("main .sel")) n.classList.remove("sel"); });
+$("shot").addEventListener("close", () => { document.documentElement.classList.remove("popup"); for (const n of document.querySelectorAll("main .sel")) n.classList.remove("sel"); });
 
 // Table of contents for the open prompt: one dropdown line above the popup's prompt column. Lists each message
 // (SYSTEM, USER, RESPONSE…) and its markdown headings, indented by level, from the requests that are expanded.

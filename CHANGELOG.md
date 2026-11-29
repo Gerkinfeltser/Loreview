@@ -4,6 +4,10 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+### 2026-11-29
+
+- ⚡ Scrolling does about an eighth of the work it did (~5 ms a step instead of ~43 ms on a 2,000-line view with 566 cards), so it stays smooth on slower PCs and in game.
+
 ### 2026-11-28
 
 - 🔁 A refresh keeps your place in the chat, even far back in a long playthrough; at the end, it opens at the end. A view now opens right at its end, not a little above it once its cards have loaded.
