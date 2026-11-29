@@ -12,6 +12,8 @@ What changed for someone using the page, newest first. The README describes how 
 - 📡 is shown only in Live, as nothing arrives in History (🔚 goes to the end there). Switching it on, or clicking it while it's dashed, goes to the end the way 🔚 does: after a jump back in a long playthrough, its last lines are drawn first, and the column goes to its end too.
 - ⚡ Scrolling does about an eighth of the work it did (~5 ms a step instead of ~43 ms on a 2,000-line view with 566 cards), so it stays smooth on slower PCs and in game.
 - 🎮 In game, the page's scrollbar lane has solid edges instead of showing the game beside it.
+- ⚠️ With the helper not running, the page says so plainly and how to fix it: start `loreview.bat` (in the Loreview mod's folder), then reopen Loreview in game or open localhost:8791. It named `serve.py` before, which players don't start themselves.
+- ☰ *🎮 In game* shows in game without `loreview.bat` too: the key from the mod's own manifest if Magelight lets the page read it, or else to start `loreview.bat` to see it.
 - ☰ *🎮 In game* finds the key of a Loreview installed in the modlist's MO2 mods, also when this copy isn't that one (a copy of the source, say), instead of saying "not set up".
 
 ### 2026-11-28

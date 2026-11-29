@@ -193,8 +193,10 @@
   html { scrollbar-gutter:stable; }
   /* dark scrollbars everywhere, wide enough to grab (Chromium; Firefox gets the colours) */
   ::-webkit-scrollbar { width:20px; height:20px; }
-  /* in game (Magelight's Ultralight) nothing is painted beside the page's own lane but the game: no clear edges there */
-  html.ingame::-webkit-scrollbar-track { border-color:var(--bg); border-radius:0; }
+  /* in game (Magelight's Ultralight) nothing is painted beside the page's own lane but the game: no clear edges there
+     (WebKit styles the page's bar from body's rules, not html's) */
+  html.ingame body::-webkit-scrollbar { background:var(--bg); }
+  html.ingame body::-webkit-scrollbar-track { border-color:var(--bg); border-radius:0; }
   ::-webkit-scrollbar-corner { background:transparent; }
   /* a rounded dark lane hugging the handle, sunk in a little; the handle sits 2px inside it */
   ::-webkit-scrollbar-track { background:#0b0c0f padding-box; border:3px solid transparent; border-radius:10px; box-shadow:inset 0 1px 3px #000c; }
@@ -438,7 +440,7 @@
   
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
-  <label class="hist" id="ptwrap" hidden title="Older playthroughs and days come from SkyrimNet's files on disk (needs serve.py)"><span id="golive" title="Back to live">History</span> <select id="pt"></select></label>
+  <label class="hist" id="ptwrap" hidden title="Older playthroughs and days come from SkyrimNet's files on disk (needs loreview.bat running)"><span id="golive" title="Back to live">History</span> <select id="pt"></select></label>
   <label class="tbtn" title="Context column: memories, diaries, OmniSight pictures and mod events beside the chat"><input type="checkbox" data-toggle="side" checked hidden>🗂️</label>
   <details class="menu" id="menu">
     <summary title="Options">☰</summary>
@@ -481,7 +483,10 @@ const HOST = new URLSearchParams(location.search).get("host")
 // at 127.0.0.1:8791, which answers that browser only. local() gives the address of a serve.py file or route, here or there.
 const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
 document.documentElement.classList.toggle("ingame", /Ultralight\//.test(navigator.userAgent));
-const local = u => SERVE ?`${SERVE}/${u.replace(/^\//, "")}` : u;
+// what a player is told when serve.py isn't answering: they start it with loreview.bat, at the top of the Loreview mod
+const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), then close and reopen Loreview"
+  : "start loreview.bat (in the Loreview mod's folder), then open http://localhost:8791/";
+const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}` : u;
 const POLL_COUNT = 50, POLL_MS = 1500; // recent-events never returns more than 50, so it's only for updates
 
 // The whole current playthrough, in pages of 100 (the most /events?api=list gives at once). Used for the first load.
@@ -1910,7 +1915,7 @@ function noPrompt(reqs, t, x) {
     return "The prompt logs on disk have nothing from around this time (SkyrimNet deletes old ones).";
   if (!reqs.length || t < oldest) return (LOCAL
     ? "This is older than the oldest prompt log on disk (SkyrimNet deletes old ones)"
-    : "This is older than SkyrimNet's request log, which only keeps requests since the game was launched. Run serve.py to search the prompt log files too") +
+    : "This is older than SkyrimNet's request log, which only keeps requests since the game was launched. Start loreview.bat to search the prompt log files too") +
     (reqs.length ? ` (oldest: ${new Date(oldest).toLocaleString()}).` : ".");
   if (x?.kind === "mem" && !(x.events || []).length && !tags.includes(PLOT_TAG))
     return "Written by a mod's code, not by a model: no reply holds it and it is tied to no chat event" + (tags.length ? ` (tags: ${tags.slice(0, 4).join(", ")}).` : ".");
@@ -2634,7 +2639,7 @@ function renderSide() {
   side = foldUndone(inView);
   mb.append(...side.map(x => x.node));
   placeMarks();
-  if (!side.length) mb.append(el("div", "note", LOCAL ? "No memories or events yet. Background knowledge entries aren't shown." : "Memories are read by serve.py: open http://localhost:8791/"));
+  if (!side.length) mb.append(el("div", "note", LOCAL ? "No memories or events yet. Background knowledge entries aren't shown." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`));
   const atEnd = innerHeight + scrollY >= document.body.scrollHeight - 80;
   layout(); // the chat may have just narrowed, making the page taller
   if (atEnd) scrollTo(0, document.body.scrollHeight);
@@ -2646,7 +2651,7 @@ $("dsrc").addEventListener("change", () => { MD = !$("dsrc").checked; localStora
 $("aboutbtn").addEventListener("click", () => {
   $("menu").open = false;
   $("aboutmode").textContent = LOCAL ? `Served by serve.py at ${SERVE ? SERVE.slice(7) : location.host}: live view, history, memories, diaries, OmniSight and older prompts all work.`
-    : `Opened from disk: live only, straight from SkyrimNet's API at ${HOST}. Run serve.py for history, memories and older prompts.`;
+    : `Opened from disk: live only, straight from SkyrimNet's API at ${HOST}. Start loreview.bat for history, memories and older prompts.`;
   $("about").showModal();
 });
 $("about").addEventListener("click", ev => { if (ev.target === ev.currentTarget || ev.target.classList.contains("x")) $("about").close(); });
@@ -2656,7 +2661,7 @@ $("shot").addEventListener("click", ev => { if (ev.target === ev.currentTarget |
 function reset() {
   feed.replaceChildren();
   fallback = null; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = [];
-  $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : "Memories are read by serve.py: open http://localhost:8791/"));
+  $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`));
   layout();
 }
 
@@ -2897,7 +2902,17 @@ async function fillHistory() {
   return list;
 }
 // ☰ "🎮 In game": the key that opens the Magelight view, from the manifest the game sees, and how to change it
-MODLISTS.then(() => fetch(local("/local/hotkey"))).then(r => r.json()).then(m => {
+// In game with loreview.bat not running, the page reads the key from its own mod's manifest (views/viewer/ → ../../), if Magelight lets it.
+const ingameKey = () => fetch("../../manifest.json").then(r => r.json())
+  .then(f => ({ hotkey: f.views?.viewer?.hotkey || null, manifest: "Magelight/Loreview/manifest.json in the Loreview mod" }))
+  .catch(() => ({ unknown: true }));
+MODLISTS.then(() => fetch(local("/local/hotkey"))).then(r => r.json())
+  .catch(e => { if (SERVE) return ingameKey(); throw e; }).then(m => {
+  if (m.unknown) {
+    $("mlight").textContent = "🎮 In game: start loreview.bat to see the key";
+    $("mlight").title = `loreview.bat reads the in-game view's settings, as well as history, memories and pictures: ${NO_BAT}.`;
+    return void ($("mlight").hidden = false);
+  }
   const edit = m.copy && m.copy !== m.manifest ? `copy ${m.manifest} to ${m.copy}, then` : `in ${m.manifest},`;
   $("mlight").textContent = `🎮 In game: ${m.hotkey || (m.manifest ? "no key set" : "not set up")}`;
   $("mlight").title = m.hotkey ? `The key that opens Loreview over the game (Magelight UI). To change it, ${edit} change "hotkey" and restart the game.`
@@ -2924,8 +2939,9 @@ MODLISTS.then(async mls => {
 }).catch(() => {
   if (LOCAL) return;
   // opened from disk, or in game with serve.py not running: say where the older playthroughs are instead of hiding the option
-  $("ptwrap").replaceChildren(...SERVE ? ["Older playthroughs: start serve.py, then open this view again"]
-    : ["Older playthroughs: run serve.py, then open ", Object.assign(el("a", null, "localhost:8791"), { href: "http://localhost:8791/" })]);
+  $("ptwrap").replaceChildren(...SERVE ? ["⚠️ History needs loreview.bat: start it, then reopen Loreview"]
+    : ["⚠️ History needs loreview.bat: start it, then open ", Object.assign(el("a", null, "localhost:8791"), { href: "http://localhost:8791/" })]);
+  $("ptwrap").title = `Older playthroughs and days, memories, diaries and pictures are read from SkyrimNet's files by loreview.bat: ${NO_BAT}.`;
   $("ptwrap").hidden = false;
 });
 // #pt is absent when opened from disk (replaced by the hint above)
