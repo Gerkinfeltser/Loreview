@@ -2447,7 +2447,7 @@ function placeMarks() {
     let top = row;
     while (top.parentElement && top.parentElement !== feed) top = top.parentElement; // after the speaker's box, not inside it
     let m;
-    if (kind === "undone") { // ⏪ the fold of cards from undone play; no marker while its card is hidden (no 📌 menu entry)
+    if (kind === "undone") { // ⏪ the fold of cards from undone play; no marker while its card is hidden (foldMarks() follows the 📌 chat ticks)
       if (x.node.hidden) continue;
       m = el("div", "mark sm undone", "⏪ ");
       m.append(el("span", "nm", `${x.items.length} from undone play`), rtSpan(x.time, "rt rtl", "") || "");

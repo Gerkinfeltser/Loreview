@@ -23,7 +23,7 @@ import struct
 import sys
 import zlib
 from datetime import datetime
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -982,6 +982,18 @@ if __name__ == "__main__":
             assert get(route, **{"Origin": "null", "User-Agent": game})[:2] == (200, "null"), route
             assert get(route, **{"Origin": "null", "User-Agent": site})[1] is None, route  # a website's sandboxed frame
         assert "hotkey" in json.loads(get("/local/hotkey")[2])
+        # the two that serve files: by name only, nothing outside their folder
+        ml = "ml=" + quote(live_ml())
+        pic = next((x["image"] for x in shots if x["image"]), None)
+        sav = next((x["file"] for x in sv if save_pic(save_file(SN, x["file"]))), None)
+        for route, ok in ((f"/local/shot?{ml}&name=", pic), (f"/local/savepic?{ml}&file=", sav)):
+            for bad in ("../serve.py", "..%5Cserve.py", "C:serve.py", "x.txt", "", "nope.png" if "shot" in route else "nope.ess"):
+                assert get(route + bad)[0] == 404, (route, bad)
+            assert get(route + "x", "evil.example")[0] == 403, route
+            assert get(route.replace(ml, "ml=nope") + quote(ok or "x"))[0] == 404, route  # a modlist name it doesn't know
+            if ok:
+                code, acao, body = get(route + quote(ok), **{"Origin": "null", "User-Agent": game})
+                assert code == 200 and acao == "null" and body[1:4] == b"PNG", (route, code, acao)
         srv.shutdown()
         print(f"saves: {len(sv)} you made in {len(save_dirs(SN))} folders, {len(tagged)} tagged by SkyrimNet, {len(live)} in the newest playthrough")
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
