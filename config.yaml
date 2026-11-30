@@ -3,8 +3,10 @@
 # folder (in MO2: overwrite) and reads that copy from then on: edit that one, and updates leave it alone.
 # Read only when the page is opened through serve.py (http://localhost:8791, or in game).
 
-# lan: yes = other devices on your network (or Tailscale) can open the page too, at http://<this PC's IP>:8791/.
-# Anyone who can reach this PC can then read your dialogue, memories and diaries. Restart the helper after changing it.
+# lan: other devices can open the page too, at http://<this PC's IP>:8791/. Restart the helper after changing it.
+#   no: this PC only. yes: every network this PC is on (home network, Tailscale, any other).
+#   tailscale: your Tailscale devices only, at this PC's 100.x address. Or one of this PC's addresses: lan: 192.168.1.20
+# Anyone who can reach that address can then read your dialogue, memories and diaries: there's no password.
 lan: no
 
 # skyrimnet: SkyrimNet folders to read (each holds data/ and logs/), named after the modlist, mod or game folder.

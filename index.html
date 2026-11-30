@@ -873,7 +873,8 @@ function renderBody(e) {
     m.append(nm, " diary written");
     m.addEventListener("click", () => { // the prompt popup opens too (the diary request)
       const i = rows.findIndex(r => r.e === e), mine = diaries.filter(x => x.actor === d.actor);
-      flashCard(mine.sort((a, b) => Math.abs(a.at - i) - Math.abs(b.at - i))[0]);
+      const x = mine.sort((a, b) => Math.abs(a.at - i) - Math.abs(b.at - i))[0];
+      if (x?.node?.offsetParent) flashCard(x); else x?.popup?.(); // its card, or with the column hidden, the entry itself
     });
     return m;
   }

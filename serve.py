@@ -21,6 +21,7 @@ import re
 import sqlite3
 import struct
 import sys
+import threading
 import zlib
 from datetime import datetime
 from urllib.parse import parse_qs, quote, urlparse
@@ -258,7 +259,28 @@ def folder(ml=""):
 CONFIG = MODLISTS and user_config(folder())  # beside the SkyrimNet being played (or played last)
 if config_list(config_text(), "skyrimnet"):  # your config.yaml names SkyrimNet folders: look again with them
     MODLISTS = find_modlists()  # ponytail: CONFIG stays beside the first pass's live folder
-LAN = bool(re.search(r"^lan:\s*['\"]?(yes|true|on)\b", config_text(), re.M | re.I))  # config.yaml: also listen on the network
+TAILNET = ipaddress.ip_network("100.64.0.0/10")  # the addresses Tailscale gives out
+
+
+def lan_setting(text):
+    """config.yaml's lan: no, yes (every network this PC is on), tailscale (its Tailscale address only), or one of
+    this PC's addresses. Returns (what it says, the address to listen on besides 127.0.0.1, or None)."""
+    m = re.search(r"^lan:\s*['\"]?([^'\"\s#]+)", text, re.M | re.I)
+    v = (m.group(1) if m else "no").lower()
+    if v in ("yes", "true", "on"):
+        return v, "0.0.0.0"
+    if v == "tailscale":  # None while Tailscale isn't up (just after a reboot, say)
+        import socket
+        ips = sorted({a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)})
+        return v, next((ip for ip in ips if ipaddress.ip_address(ip) in TAILNET), None)
+    try:
+        return v, str(ipaddress.ip_address(v))
+    except ValueError:
+        return v, None  # no, or something it can't read: this PC only
+
+
+LAN_SAYS, LAN_IP = lan_setting(config_text())
+LAN = bool(LAN_IP)  # config.yaml: also listen on the network
 
 
 def modlists():
@@ -903,6 +925,11 @@ if __name__ == "__main__":
         assert host_ok("localhost:8791") and host_ok("127.0.0.1:8791") and host_ok("[::1]:8791")
         assert no_cache("/") and no_cache("/config.yaml") and no_cache("/local/events?db=x") and not no_cache("/local/shot?name=a.png") and not no_cache("/local/savepic?file=a.ess")
         assert not host_ok("evil.example:8791") and not host_ok("") and host_ok("192.168.1.5:8791") == LAN
+        assert lan_setting("lan: no") == ("no", None) and lan_setting("x: 1") == ("no", None) and lan_setting("lan: yes # all") == ("yes", "0.0.0.0")
+        assert lan_setting("lan: 192.168.1.88") == ("192.168.1.88", "192.168.1.88") and lan_setting("lan: 'TailScale'")[0] == "tailscale"
+        assert lan_setting("lan: tailnet") == ("tailnet", None) and lan_setting("lan: 999.1.1.1")[1] is None  # unreadable: this PC only
+        ts = lan_setting("lan: tailscale")[1]
+        assert ts is None or ipaddress.ip_address(ts) in TAILNET, ts
         # only Magelight's page (no origin, Ultralight browser) may read answers from outside this server's own page
         ul = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/615.1.18.100.1 (KHTML, like Gecko) Ultralight/2.0.0 Version/16.4.1 Safari/615.1.18.100.1"
         chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
@@ -1018,7 +1045,14 @@ if __name__ == "__main__":
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
         print(f"ok: {len(p)} playthroughs, {len(r)} logged prompts, {sum(1 for x in r if x['response_payload'])} with responses")
         sys.exit(0)
-    server = http.server.ThreadingHTTPServer(("0.0.0.0" if LAN else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
+    server = http.server.ThreadingHTTPServer((LAN_IP if LAN_IP == "0.0.0.0" else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
+    servers = [server]
+    if LAN_IP and LAN_IP != "0.0.0.0":  # one address besides this PC's own: the in-game view and this PC's browser use 127.0.0.1
+        try:
+            servers.append(http.server.ThreadingHTTPServer((LAN_IP, PORT), Handler))
+        except OSError:
+            LAN_IP, LAN = None, False
+            print(f"lan: {LAN_SAYS} in config.yaml, but {LAN_SAYS} isn't one of this PC's addresses: only this PC can open the page")
     url = f"http://localhost:{PORT}/"
     if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
         import shutil
@@ -1026,8 +1060,14 @@ if __name__ == "__main__":
         shutil.copyfile(DEFAULT_CONFIG, CONFIG)
     print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})")
     print(f"Your settings: {CONFIG or DEFAULT_CONFIG}")
-    if LAN:
-        print(f"lan: yes in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (LAN or Tailscale address)")
+    if LAN_IP == "0.0.0.0":
+        print(f"lan: {LAN_SAYS} in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (any of its networks, Tailscale too)")
+    elif LAN_IP:
+        print(f"lan: {LAN_SAYS} in config.yaml: other devices that reach {LAN_IP} can open http://{LAN_IP}:{PORT}/")
+    elif LAN_SAYS == "tailscale":
+        print("lan: tailscale in config.yaml, but Tailscale isn't connected: only this PC can open the page (restart loreview.bat once it is)")
+    for s in servers[1:]:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
     if "--no-browser" not in sys.argv:
         import webbrowser
         webbrowser.open(url)
@@ -1044,11 +1084,11 @@ if __name__ == "__main__":
         sys.exit(0)
     print("Keep this window open while you play: Loreview reads SkyrimNet's files through it.\n"
           "Press any key here to stop it (or close the window).", flush=True)
-    import threading
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         msvcrt.getch()
     except KeyboardInterrupt:
         pass
-    server.shutdown()
+    for s in servers:
+        s.shutdown()
     print("Loreview stopped: the page shows only the live game until you start loreview.bat again.", flush=True)

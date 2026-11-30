@@ -4,6 +4,11 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+### 2026-11-30
+
+- 🌐 `lan: tailscale` in config.yaml lets only your Tailscale devices open the page (`lan: yes` lets in your whole home network too), and `lan: 192.168.1.20` only that one address of this PC.
+- 📔 With the context column hidden, clicking a *diary written* line opens the entry (it did nothing).
+
 ### 2026-11-29
 
 - 👥 *Present*, beside 🔍's 🔦: pick an NPC and what they were there for stands out: every line said around them, by anyone, and in the context column their own memories and diaries and the mod events they were at. The rest stays in place, greyed.

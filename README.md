@@ -164,7 +164,8 @@ Yours is `SKSE/Plugins/Loreview/config.yaml` beside SkyrimNet's own folder (in M
 ```yaml
 skyrimnet:                  # SkyrimNet folders the helper doesn't find by itself (restart the helper)
   - 'E:\MO2\overwrite\SKSE\Plugins\SkyrimNet'
-lan: no                     # yes = other devices on your network or Tailscale can open http://<this PC's IP>:8791/ (restart the helper)
+lan: no                     # other devices can open http://<this PC's IP>:8791/ (restart the helper): yes = on every network this PC is on,
+                            # tailscale = your Tailscale devices only (its 100.x address), or one address: lan: 192.168.1.20
 
 hide:                       # lines to leave out: regular expressions, case-insensitive
   - 'continues the conversation\.?$'
@@ -211,6 +212,7 @@ Not built yet:
 
 - **Keep the prompt logs:** serve.py keeps its own compressed copy of each `openrouter_input` log, in this folder, before SkyrimNet deletes it, so older lines keep their prompts.
 - **🧾 for any mod's requests:** a general match from a mod's events to the requests that mod made, like the ones Narrative Engine and IntelEngine already have.
+- **📱 Phone screens:** a layout for a narrow window (opened over `lan`): the context column at full width instead of beside the chat, with 🗂️ switching between the two, and popups that fit. Untested on phones so far; on a tablet it works as on a PC.
 
 What changed so far: [CHANGELOG.md](CHANGELOG.md).
 
@@ -219,10 +221,10 @@ What changed so far: [CHANGELOG.md](CHANGELOG.md).
 | File | |
 |---|---|
 | `index.html` | the page: markup, style and script in one file, built with DOM nodes only (no `innerHTML`) |
-| `serve.py` | the helper, read-only but for your settings copy: static files plus `/local/*` JSON routes, bound to 127.0.0.1 only (all addresses with `lan: yes`); answers only requests addressed to localhost, or to an IP address with `lan: yes` |
+| `serve.py` | the helper, read-only but for your settings copy: static files plus `/local/*` JSON routes, bound to 127.0.0.1 only (all addresses with `lan: yes`; 127.0.0.1 and that one address with `lan: tailscale` or an IP); answers only requests addressed to localhost, or to an IP address with `lan` on |
 | `loreview.bat` | double-click launcher |
 | `config.yaml` | the default settings (`config.default.yaml` in the mod): LAN access, hide list and right-column groups (yours is the copy beside SkyrimNet's folder) |
 | `CHANGELOG.md` | what changed, by version and date |
 | `LICENSE` | MIT (the line icons are Lucide's, ISC licence) |
 
-With `lan: yes`, a page opened from another device reaches SkyrimNet through the helper (`/sn/…`, only the read-only calls the page makes: the event feed, the request log, and OmniSight's current scene and its picture), since SkyrimNet itself answers only on this PC. Anyone who can reach this PC can then read your dialogue, memories and diaries.
+With `lan` on, a page opened from another device reaches SkyrimNet through the helper (`/sn/…`, only the read-only calls the page makes: the event feed, the request log, and OmniSight's current scene and its picture), since SkyrimNet itself answers only on this PC. Anyone who can reach that address can then read your dialogue, memories and diaries. `lan: yes` takes in your whole home network as well as Tailscale; `lan: tailscale` only your own Tailscale devices (it finds this PC's 100.x address when the helper starts: started before Tailscale connects, say just after a reboot, it stays on this PC and says so until restarted). Open it by the address, not by the PC's Tailscale name: names other than localhost are refused, so a website can't reach the helper by pointing its own name at your PC.
