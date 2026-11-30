@@ -4,6 +4,11 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- 📜 loreview.bat's window has a new look: a short block with the address, the modlist being played, your settings and LAN, in colour, with the window titled 📜 Loreview. A page that stops waiting for an answer (a reload) no longer prints a traceback there.
+- 📜 Starting loreview.bat while it's already running says so and stops, instead of a second copy quietly sharing the port.
+- 👥 The filter's name list offers everyone present in the view, not just those who spoke.
+- 👥 Present knows the NPCs who only ever stood by, by SkyrimNet's own list of names (in the newest playthrough here, 19 of 34 people present had never spoken).
+- 🔍 The timeline shows where the filter's name turns up: a bar in its colour under each stretch of matching lines, or with 👥, where that NPC was present.
 - 🔄️ With line-up on, faint game-hour marks with the date (short or long, as ☰ Short game dates says) run behind the cards on the left, beside the first chat line of each new hour; a card hides any it lies over.
 - 🌐 `lan: tailscale` no longer stops serve.py from starting before the network is up, and finds the Tailscale address when Windows doesn't list it under the PC's name. When the address can't be used, the message says why.
 - 📂 A playthrough from an older SkyrimNet, whose DB doesn't record who was present, opens again.

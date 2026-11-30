@@ -73,6 +73,22 @@ SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md",
 PACKED = {"config.yaml": "SKSE/Plugins/Loreview/config.default.yaml", "loreview.bat": "loreview.bat"}  # the rest: SKSE/Plugins/Loreview/
 
 
+def page_version():
+    """The About box's version: 0.2.0, or 0.2.0-rc1."""
+    with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
+        return (re.search(r"version (\d+\.\d+\.\d+(?:-[\w.]+)?)", f.read()) or [None, "0.0.0"])[1]
+
+
+# This window: colours only in a real console (not into a file or another program), and never with NO_COLOR set
+FANCY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+sys.stdout.reconfigure(errors="replace")  # into a file, Windows writes cp1252: 📜 becomes ?, instead of stopping serve.py
+GOLD, DIM, LINK, WARN = "1;38;2;217;169;58", "2", "4;38;2;143;176;214", "33"
+
+
+def paint(code, text):
+    return f"\x1b[{code}m{text}\x1b[0m" if FANCY else text
+
+
 def package(out_dir=None):
     """dist/Loreview-<version>.zip (or in out_dir), one mod for MO2 or Vortex: Magelight/Loreview/ is the in-game view (F7),
     SKSE/Plugins/Loreview/ the viewer (this script, the page, config.default.yaml), where SkyrimNet and
@@ -80,7 +96,7 @@ def package(out_dir=None):
     import zipfile
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         page = f.read()
-    version = (re.search(r"version (\d+\.\d+\.\d+(?:-[\w.]+)?)", page) or [None, "0.0.0"])[1]  # the About box's
+    version = page_version()
     # Magelight reads a manifest's version as numbers only: 0.2.0, not 0.2.0-rc1
     manifest = {"modId": "Loreview", "name": "Loreview", "version": version.split("-")[0], "minHost": "1.9.0", "network": "loopback",
                 "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7", "hotkeyPause": True}}}  # F7 pauses the game
@@ -604,6 +620,19 @@ def diary(sn, db="", day=""):
     return from_dbs(sn, diary_in, db, day)
 
 
+def actors_in(path, start=0, end=0):
+    """[[actor id, name], ...] from SkyrimNet's own list: 👥 names NPCs who never spoke."""
+    try:
+        with ro(path) as c:
+            return [list(r) for r in c.execute("select uuid, actor_name from uuid_mappings where actor_name <> ''")]
+    except sqlite3.Error:
+        return []  # older databases have no such table
+
+
+def actors(sn, db="", day=""):
+    return [] if day else from_dbs(sn, actors_in, db)  # the conversation log has no present lists to name
+
+
 def omnisight(sn, db="", day=""):
     return from_dbs(sn, omnisight_in, db, day)
 
@@ -734,9 +763,19 @@ def saves(sn, db="", day=""):
     return [s for s in all_saves(sn) if s["db"] == db]
 
 
+class Server(http.server.ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # Windows would let a second loreview.bat listen on the same port, unnoticed
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=HERE, **k)  # static files only from this folder
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass  # the page stopped waiting mid-answer (a reload, another view): nothing to report
 
     def do_GET(self):
         if not host_ok(self.headers.get("Host", "")):
@@ -747,7 +786,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.cors = allow_origin(origin, agent)
         if origin in ("null", "file://") and agent not in SEEN:  # once per browser: shows in the window what asked
             SEEN.add(agent)
-            print(("In-game view connected: " if self.cors else "Not answered, a page opened from disk in: ") + agent, flush=True)
+            said = "🎮 In-game view connected" if self.cors else paint(WARN, "Not answered: a page opened from disk")
+            print(f"  {paint(DIM, datetime.now().strftime('%H:%M'))}  {said}  {paint(DIM, agent)}", flush=True)
         if u.path == "/config.yaml":  # yours (beside SkyrimNet's folder) or the default
             body = config_text().encode()
             self.send_response(200)
@@ -810,6 +850,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                "/local/memories": lambda: memories(sn(), arg("db"), arg("day")),
                "/local/omnisight": lambda: omnisight(sn(), arg("db"), arg("day")),
                "/local/diary": lambda: diary(sn(), arg("db"), arg("day")),
+               "/local/actors": lambda: actors(sn(), arg("db"), arg("day")),
                "/local/saves": lambda: saves(sn(), arg("db"), arg("day")),
                "/local/hotkey": lambda: {**ingame_hotkey(), "bat": BAT}}.get(u.path)
         if not api:
@@ -1007,7 +1048,7 @@ if __name__ == "__main__":
         # the routes end to end, on a free port: Host guard, and the CORS header only for the in-game page
         import http.client
         import threading
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        srv = Server(("127.0.0.1", 0), Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         game, site = "Mozilla/5.0 Ultralight/1.4.0", "Mozilla/5.0 Chrome/131"
         SEEN.update((game, site))  # no "In-game view connected" lines from the test
@@ -1042,42 +1083,86 @@ if __name__ == "__main__":
         # every other route: the same guards, real answers, and bad names refused
         db, day = quote(p[0]["db"]), conversation_days(SN)[0]["day"]
         for route in (f"/local/playthroughs?{ml}", f"/local/events?{ml}&db={db}", f"/local/requests?{ml}", f"/local/conversation-days?{ml}",
-                      f"/local/conversation?{ml}&day={day}", *(f"/local/{k}?{ml}&db=live" for k in ("memories", "omnisight", "diary", "saves"))):
+                      f"/local/conversation?{ml}&day={day}", *(f"/local/{k}?{ml}&db=live" for k in ("memories", "omnisight", "diary", "saves", "actors"))):
             assert get(route, "evil.example")[0] == 403, route
             assert get(route, **{"Origin": "null", "User-Agent": game})[:2] == (200, "null"), route
             assert get(route, **{"Origin": "null", "User-Agent": site})[1] is None, route
         for bad in ("/local/events?db=../x.db", "/local/events?db=", "/local/conversation?day=../x", "/local/memories?db=../x.db",
-                    "/local/diary?day=..%5Cx", "/local/saves?db=C:x.db", "/local/playthroughs?ml=nope", "/local/events?ml=..%5Cx&db=live"):
+                    "/local/diary?day=..%5Cx", "/local/saves?db=C:x.db", "/local/actors?db=../x.db", "/local/playthroughs?ml=nope", "/local/events?ml=..%5Cx&db=live"):
             assert get(bad)[0] == 400, bad
         if not LAN:
             assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes
         assert get("/sn/nope")[0] == 404  # and only the read-only ones it lists
+        names = actors(SN, "live")
+        assert names and all(isinstance(i, int) and isinstance(n, str) and n for i, n in names), "uuid_mappings read wrong"
+        try:  # the page itself in a headless browser, when Playwright is installed (for working on Loreview; never shipped)
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            sync_playwright = None
+            print("page: not checked in a browser (pip install playwright, then playwright install chromium)")
+        if sync_playwright:
+            with sync_playwright() as pw:
+                try:
+                    b = pw.chromium.launch(channel="msedge")
+                except Exception:
+                    b = pw.chromium.launch()
+                pg, errs = b.new_page(), []
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.add_init_script("localStorage['snev.align'] = '1'")  # 🔄️ line-up on: its hour marks too
+                pg.goto(f"http://localhost:{srv.server_port}/")
+                pg.wait_for_function("document.querySelectorAll('main [data-i]').length > 0", timeout=30000)
+                pg.wait_for_timeout(2000)  # the context column loads after the chat
+                pg.evaluate("""name => { // 👥 one NPC, present: names, greying and the timeline bars
+                  document.querySelector("[data-toggle=present]").checked = true;
+                  document.querySelector("[data-toggle=present]").dispatchEvent(new Event("change"));
+                  const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", names[0][1])
+                pg.wait_for_timeout(500)
+                drawn = pg.evaluate("document.querySelectorAll('main [data-i]').length")
+                b.close()
+            assert not errs, errs
+            print(f"page: {drawn} lines drawn in a headless browser, with line-up on and Present: {names[0][1]}, no errors")
         srv.shutdown()
         print(f"saves: {len(sv)} you made in {len(save_dirs(SN))} folders, {len(tagged)} tagged by SkyrimNet, {len(live)} in the newest playthrough")
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
         print(f"ok: {len(p)} playthroughs, {len(r)} logged prompts, {sum(1 for x in r if x['response_payload'])} with responses")
         sys.exit(0)
-    server = http.server.ThreadingHTTPServer((LAN_IP if LAN_IP == "0.0.0.0" else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
+    try:
+        server = Server((LAN_IP if LAN_IP == "0.0.0.0" else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
+    except OSError as e:
+        print(paint(WARN, f"Port {PORT} is taken ({e.strerror or e}): Loreview is probably running already in another window. Use that one, or close it first."))
+        sys.exit(1)
     servers = [server]
     if LAN_IP and LAN_IP != "0.0.0.0":  # one address besides this PC's own: the in-game view and this PC's browser use 127.0.0.1
         try:
-            servers.append(http.server.ThreadingHTTPServer((LAN_IP, PORT), Handler))
+            servers.append(Server((LAN_IP, PORT), Handler))
         except OSError as e:
-            print(f"lan: {LAN_SAYS} in config.yaml, but {LAN_IP} can't be used ({e.strerror or e}): only this PC can open the page")
+            print(paint(WARN, f"lan: {LAN_SAYS} in config.yaml, but {LAN_IP} can't be used ({e.strerror or e}): only this PC can open the page"))
             LAN_IP, LAN = None, False
     url = f"http://localhost:{PORT}/"
     if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
         import shutil
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
         shutil.copyfile(DEFAULT_CONFIG, CONFIG)
-    print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})")
-    print(f"Your settings: {CONFIG or DEFAULT_CONFIG}")
+    if FANCY:
+        if os.name == "nt":
+            os.system("")  # turns on colour codes in an older console window
+        print("\x1b]0;📜 Loreview\x07", end="")  # the window's title
+    live = live_ml()
+    rest = [n for n in MODLISTS if n != live]
+    row = lambda k, v: print(f"  {paint(DIM, f'{k:<9}')}{v}")
+    print(f"\n  {paint(GOLD, '📜 Loreview')}  {paint(DIM, f'v{page_version()} · for SkyrimNet')}\n  {paint(DIM, '─' * 46)}")
+    row("Open", paint(LINK, url))
+    row("Playing", (live or "nothing yet") + (paint(DIM, "   also " + ", ".join(rest)) if rest else ""))
+    row("Settings", CONFIG or DEFAULT_CONFIG)
     if LAN_IP == "0.0.0.0":
-        print(f"lan: {LAN_SAYS} in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (any of its networks, Tailscale too)")
+        row("LAN", f"{LAN_SAYS}: http://<this PC's IP>:{PORT}/ on any of its networks, Tailscale too")
     elif LAN_IP:
-        print(f"lan: {LAN_SAYS} in config.yaml: other devices that reach {LAN_IP} can open http://{LAN_IP}:{PORT}/")
+        row("LAN", f"{LAN_SAYS}: devices that reach it open " + paint(LINK, f"http://{LAN_IP}:{PORT}/"))
     elif LAN_SAYS == "tailscale":
-        print("lan: tailscale in config.yaml, but Tailscale isn't connected: only this PC can open the page (restart loreview.bat once it is)")
+        row("LAN", paint(WARN, "tailscale, but it isn't connected: this PC only (start loreview.bat again once it is)"))
+    else:
+        row("LAN", paint(DIM, "off: this PC only"))
+    print()
     for s in servers[1:]:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     if "--no-browser" not in sys.argv:
@@ -1094,8 +1179,8 @@ if __name__ == "__main__":
         except KeyboardInterrupt:
             pass
         sys.exit(0)
-    print("Keep this window open while you play: Loreview reads SkyrimNet's files through it.\n"
-          "Press any key here to stop it (or close the window).", flush=True)
+    print(f"  {paint('32', '●')} Running. Keep this window open while you play: the page reads SkyrimNet's files through it.\n"
+          f"  {paint(DIM, 'Press any key here to stop it (or close the window).')}\n", flush=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         msvcrt.getch()
@@ -1103,4 +1188,4 @@ if __name__ == "__main__":
         pass
     for s in servers:
         s.shutdown()
-    print("Loreview stopped: the page shows only the live game until you start loreview.bat again.", flush=True)
+    print(f"  {paint(DIM, '○')} Stopped: the page shows only the live game until you start loreview.bat again.", flush=True)

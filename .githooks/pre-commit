@@ -21,9 +21,9 @@ if echo "$staged" | grep -qxE 'index.html|serve.py' && ! echo "$staged" | grep -
   echo "pre-commit: index.html/serve.py changed without CHANGELOG.md (SNEV_NO_CHANGELOG=1 git commit ... if it's not user-facing)" >&2; fail=1
 fi
 
-# The self-test, against this machine's real SkyrimNet data.
+# The self-test, against this machine's real SkyrimNet data (and the page in a headless browser, with Playwright).
 # ponytail: tests the working tree, not the staged copy; stash unstaged changes first if a partial commit matters
-if echo "$staged" | grep -qxE 'serve.py|config.yaml'; then
+if echo "$staged" | grep -qxE 'serve.py|config.yaml|index.html'; then
   python serve.py --check >/dev/null || { echo "pre-commit: python serve.py --check failed" >&2; fail=1; }
 fi
 
