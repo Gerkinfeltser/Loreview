@@ -271,8 +271,18 @@ def lan_setting(text):
         return v, "0.0.0.0"
     if v == "tailscale":  # None while Tailscale isn't up (just after a reboot, say)
         import socket
-        ips = sorted({a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)})
-        return v, next((ip for ip in ips if ipaddress.ip_address(ip) in TAILNET), None)
+        ips = set()
+        try:
+            ips |= {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+        except OSError:  # the name doesn't resolve (no network yet)
+            pass
+        try:  # the address the route to Tailscale's own DNS leaves from; connect() on UDP sends nothing
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("100.100.100.100", 53))
+                ips.add(s.getsockname()[0])
+        except OSError:
+            pass
+        return v, next((ip for ip in sorted(ips) if ipaddress.ip_address(ip) in TAILNET), None)
     try:
         return v, str(ipaddress.ip_address(v))
     except ValueError:
@@ -341,8 +351,10 @@ def events(sn, db):
         raise ValueError("bad db name")
     path = os.path.join(sn, "data", db)
     with ro(path) as c:
+        has = {r[1] for r in c.execute("pragma table_info(events)")}  # an older SkyrimNet's DB has no actor_UUIDs
         rows = c.execute("select id, event_type, event_data, location, game_time, game_time_str, local_time,"
-                         " originating_actor_UUID, target_actor_UUID, actor_UUIDs from events order by id").fetchall()
+                         " originating_actor_UUID, target_actor_UUID, " + ("actor_UUIDs" if "actor_UUIDs" in has else "null")
+                         + " from events order by id").fetchall()
     out = []
     for i, t, d, loc, gt, gts, lt, o, tg, a in rows:
         try:
@@ -1050,9 +1062,9 @@ if __name__ == "__main__":
     if LAN_IP and LAN_IP != "0.0.0.0":  # one address besides this PC's own: the in-game view and this PC's browser use 127.0.0.1
         try:
             servers.append(http.server.ThreadingHTTPServer((LAN_IP, PORT), Handler))
-        except OSError:
+        except OSError as e:
+            print(f"lan: {LAN_SAYS} in config.yaml, but {LAN_IP} can't be used ({e.strerror or e}): only this PC can open the page")
             LAN_IP, LAN = None, False
-            print(f"lan: {LAN_SAYS} in config.yaml, but {LAN_SAYS} isn't one of this PC's addresses: only this PC can open the page")
     url = f"http://localhost:{PORT}/"
     if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
         import shutil

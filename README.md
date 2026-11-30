@@ -226,7 +226,7 @@ What changed so far: [CHANGELOG.md](CHANGELOG.md).
 | `serve.py` | the helper, read-only but for your settings copy: static files plus `/local/*` JSON routes, bound to 127.0.0.1 only (all addresses with `lan: yes`; 127.0.0.1 and that one address with `lan: tailscale` or an IP); answers only requests addressed to localhost, or to an IP address with `lan` on |
 | `loreview.bat` | double-click launcher |
 | `config.yaml` | the default settings (`config.default.yaml` in the mod): LAN access, hide list and right-column groups (yours is the copy beside SkyrimNet's folder) |
-| `CHANGELOG.md` | what changed, by version and date |
+| `CHANGELOG.md` | what changed, by version |
 | `LICENSE` | MIT (the line icons are Lucide's, ISC licence) |
 
 With `lan` on, a page opened from another device reaches SkyrimNet through the helper (`/sn/…`, only the read-only calls the page makes: the event feed, the request log, and OmniSight's current scene and its picture), since SkyrimNet itself answers only on this PC. Anyone who can reach that address can then read your dialogue, memories and diaries. `lan: yes` takes in your whole home network as well as Tailscale; `lan: tailscale` only your own Tailscale devices (it finds this PC's 100.x address when the helper starts: started before Tailscale connects, say just after a reboot, it stays on this PC and says so until restarted). Open it by the address, not by the PC's Tailscale name: names other than localhost are refused, so a website can't reach the helper by pointing its own name at your PC.

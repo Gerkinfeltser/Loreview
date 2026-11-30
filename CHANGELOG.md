@@ -4,22 +4,20 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
-### 2026-11-30
-
+- 🌐 `lan: tailscale` no longer stops serve.py from starting before the network is up, and finds the Tailscale address when Windows doesn't list it under the PC's name. When the address can't be used, the message says why.
+- 📂 A playthrough from an older SkyrimNet, whose DB doesn't record who was present, opens again.
+- 👥 Present: an event where someone was present but has never spoken is matched by its text too, so it isn't greyed out just because their name isn't known yet.
+- 📌 With the context column hidden, double-clicking a marker opens its entry once, not up to three times.
+- 🪪 A bio card takes its NPC's name from the prompt's *Character Information* block, never from an earlier `- Name:` line.
 - ⛶ in a popup's header fills the window with it, and ⛶ again shrinks it back; the next popup opens the same way.
 - 🪪 Dynamic bio updates in the context column: what the model said it changed, which blocks of the bio really changed, were added or were dropped, and the whole new bio, with a *bio updated* 📌 marker and 🧾 for the request. Read from the prompt logs, as SkyrimNet records no event for them.
 - 📔 A diary entry the model wrapped in ```` ```markdown ```` reads as text, not as one long code block, and its memory copy is left out with the others.
 - 🌐 `lan: tailscale` in config.yaml lets only your Tailscale devices open the page (`lan: yes` lets in your whole home network too), and `lan: 192.168.1.20` only that one address of this PC.
 - 📔 A *diary written* line has no *diary entry created* tag in front any more, like the 📌 markers beside it.
 - 📌 Double-click a marker to open its entry, as clicking its card's text does; a click still brings the card into view (with the context column hidden, it opens it). A *📔 diary written* line is its diary's marker: it works the same way and gets its card's connector, instead of a popup that found no request, or with the column hidden, nothing.
-
-### 2026-11-29
-
 - 👥 *Present*, beside 🔍's 🔦: pick an NPC and what they were there for stands out: every line said around them, by anyone, and in the context column their own memories and diaries and the mod events they were at. The rest stays in place, greyed.
 
-## v0.2.0 · 2026-11-29
-
-### 2026-11-29
+## v0.2.0
 
 - 📌 *Where each kind shows* moved to the top bar: a row per kind (🧠 📔 📷 👁️ 💾 and each 🧩 mod group), each with a 📌 chat tick for its markers and a ▤ column tick for its cards, so a kind can show in both, either or neither. It replaces the chat bar's 📌 menu, the column's 🧠 📔 📷 👁️ 💾 buttons and its 🧩 menu. A ⏪ fold's marker hides with its kinds' markers.
 - 💬 The chat bar reads 📖 narration (🧾 before, which is the prompt everywhere else), dialogue, thoughts, a 🧾 menu for the notes under replies (🧠 recalled memories, 🏞️ new scenes, or all at once), 🤝 actions, then, after a divider, 🗣️ background chatter and 🎮 the game's own dialogue.
@@ -32,9 +30,6 @@ What changed for someone using the page, newest first. The README describes how 
 - ⌨️ `loreview.bat`'s window says to keep it open while you play, and any key in it stops Loreview and closes it (it stays open only to show an error).
 - 📋 In game without `loreview.bat`, the context column shows where it is, with 📋 to copy the path (remembered from the last time it ran, as MO2 hides the real folder from the game). A remembered path says it may be out of date after an update, as MO2 gives each version a new folder.
 - ☰ *🎮 In game* finds the key of a Loreview installed in the modlist's MO2 mods, also when this copy isn't that one (a copy of the source, say), instead of saying "not set up".
-
-### 2026-11-28
-
 - 🔁 A refresh keeps your place in the chat, even far back in a long playthrough; at the end, it opens at the end. A view now opens right at its end, not a little above it once its cards have loaded.
 - 📌 The bars' menus open over the connectors instead of under them.
 - 🧾 A chat line's popup has 🧾 next to × too, as a card's does: it hides or shows the prompt, and is greyed with a ❌ when none was found.
@@ -56,20 +51,15 @@ What changed for someone using the page, newest first. The README describes how 
 - 🧾 Older prompts and history no longer go missing when SkyrimNet deletes an old prompt log at the moment the page reads them.
 - ⚙️ Your settings are your own copy of `config.yaml`, which serve.py makes in `SKSE/Plugins/Loreview/` beside SkyrimNet's folder (MO2: overwrite) on its first run, so updates leave them alone.
 
-## v0.1.0 alpha · 2026-11-28
+## v0.1.0 alpha
 
 The first tagged version, a pre-release: alpha software, so expect rough edges.
-
-### 2026-11-28
 
 - 📌 Cards and markers on the same chat line (such as everything after a day's last line) go in the order they happened, not grouped by kind.
 - 📡 Live with no game running shows the newest playthrough (*⚠ No game · newest: …*) and switches to the live feed by itself when the game starts.
 - 💾 A save copied into several MO2 profiles shows once, not once per profile.
 - 📷 A card whose picture OmniSight took again later (in any playthrough) no longer shows that later picture; it says when it was retaken. A person or an item keeps the newer picture, labelled with its date.
 - 📌 Connectors to cards above their markers (at the end of a playthrough, say) no longer run on top of each other: they nest, the lanes use the whole gap up to the cards and close up when many need room, and the faint ones show over the column's edge.
-
-### 2026-11-27
-
 - ⏪ The undone-play fold and its marker get a grey line icon like the rest.
 - 📒 This changelog, and a Backlog section in the README.
 - 👁️ Tested in a live game: a new view's picture is kept while the live view is open, and still shows after a reload.
@@ -89,18 +79,12 @@ The first tagged version, a pre-release: alpha software, so expect rough edges.
 - 👁️ Views of what NPCs saw in the context column, 🧾 for IntelEngine events, a resizable popup, darker scrollbars.
 - 💾 Saves you made, in the context column.
 - 📅 Minimap hover follows the short game dates.
-
-### 2026-11-26
-
 - 💭 Thought bubbles a little narrower than spoken lines.
 - 🧠 🏞️ Recalled memories and new scenes noted under replies; short dates.
 - 🏷️ Prompt sections list, `*` marks the cached part, the popup keeps the mouse wheel.
 - Line icons instead of emoji (☰ Use emoji to switch back); 🔝 🔚 📡 in the top bar.
 - 📍 Location changes stand out with › chevrons in their colour, ⏫ ⏬ step between them; your turns get faint stripes; 🍖 "consumed".
 - 🎮 Game dialogue marked, 🎯 the action a reply picked.
-
-### 2026-11-25
-
 - 🌓 Timeline: sky wave, game-time spacing, text size.
 - 🧠 Knowledge packs no longer show as memories.
 - README: getting it (Python, download, first run).

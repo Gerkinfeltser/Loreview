@@ -1944,7 +1944,7 @@ function bioList(reqs) {
     if (!bio) continue;
     const old = bioBlocks(/Original Bio Content\s*```\s*([\s\S]*?)```/.exec(ask)?.[1]), now = bioBlocks(bio);
     const time = +r.response_timestamp_unix / 1000;
-    out.push({ kind: "bio", req: r.request_id, actor: (/- Name:\s*(.+)/.exec(ask)?.[1] || "").trim(), time, at: rowAt(time), bio,
+    out.push({ kind: "bio", req: r.request_id, actor: (/Character Information\s*\n- Name:\s*(.+)/.exec(ask)?.[1] || "").trim(), time, at: rowAt(time), bio,
       summary: bioField(r.response_payload, "changes_summary"), old, now, changed: [...now.keys()].filter(k => old.has(k) && !sameText(old.get(k), now.get(k))), added: !old.size ? [] : [...now.keys()].filter(k => !old.has(k)),
       dropped: !now.size ? [] : [...old.keys()].filter(k => !now.has(k)) });
   }
@@ -2305,7 +2305,8 @@ let npcStarts = [];
 function actorNames() {
   const m = new Map();
   for (const { e } of [...rows, ...sideEv]) {
-    if (!/^dialogue|thoughts$/.test(e.type || "")) continue;
+    const t = e.type || "";
+    if (!t.startsWith("dialogue") && !t.endsWith("thoughts")) continue; // dialogue_*, npc_thoughts, player_thoughts
     const d = e.data || {}, by = d.speaker || d.npc_name || d.player_name, to = d.listener || d.target;
     if (e.originatingActor && typeof by === "string" && !m.has(e.originatingActor)) m.set(e.originatingActor, by);
     if (e.targetActor && typeof to === "string" && !m.has(e.targetActor)) m.set(e.targetActor, to);
@@ -2315,7 +2316,11 @@ function actorNames() {
 function npcFilter() {
   const name = $("npc").value.trim(), on = !!name, find = document.querySelector("[data-toggle=find]").checked;
   const who = on && document.querySelector("[data-toggle=present]").checked && actorNames();
-  const there = e => who && Array.isArray(e?.actors) ? e.actors.map(a => who.get(a)).join(" | ") : null; // null: no list (a log day), match the text
+  const there = (e, text) => { // null: no list (a log day), match the text
+    if (!who || !Array.isArray(e?.actors)) return null;
+    const n = e.actors.map(a => who.get(a)).filter(Boolean);
+    return n.length === e.actors.length ? n.join(" | ") : [...n, text()].join(" | "); // someone never named: their text too
+  };
   document.body.classList.toggle("npcf", on && !find && !who); // hiding what doesn't match
   document.body.classList.toggle("dimout", !!who); // 👥: greying it instead, so what they were there for stands out in place
   document.body.classList.toggle("finding", on);
@@ -2323,8 +2328,8 @@ function npcFilter() {
   npcStarts = [];
   let last = null, lines = 0, cards = 0;
   for (const r of rows) {
-    const d = r.e.data || {};
-    const ok = !on || re.test(there(r.e) ?? [eventText(r.e), d.speaker, d.npc_name, d.player_name, d.target].join(" | "));
+    const d = r.e.data || {}, text = [eventText(r.e), d.speaker, d.npc_name, d.player_name, d.target].join(" | ");
+    const ok = !on || re.test(there(r.e, () => text) ?? text);
     r.node.classList.toggle("npcout", !ok);
     r.node.classList.toggle("hit", on && ok);
     if (!on || !ok) continue;
@@ -2334,7 +2339,7 @@ function npcFilter() {
   }
   for (const m of feed.querySelectorAll(".mark")) m.classList.toggle("npcout", on && !re.test(m.textContent));
   for (const x of side) { // 👥: a memory or diary by its owner, an event by who was there, a picture by its text
-    const own = who ? (x.kind === "mem" || x.kind === "diary" || x.kind === "bio" ? x.actor || "" : there(x.e)) : null;
+    const own = who ? (x.kind === "mem" || x.kind === "diary" || x.kind === "bio" ? x.actor || "" : there(x.e, () => x.node.textContent)) : null;
     const ok = !on || re.test(own ?? x.node.textContent);
     x.node.classList.toggle("npcout", !ok);
     x.node.classList.toggle("hit", on && ok);
@@ -2624,8 +2629,8 @@ function placeMarks() {
       nm.style.color = kind === "save" || kind === "scene" || kind === "omni" && x.subject !== "actor" ? "" : players.has(who) ? PLAYER_COLOR : nameColor(who);
       m.append(nm, { mem: " memory created", diary: " diary written", omni: " captured", save: " saved", scene: " viewed", bio: " bio updated" }[kind], rtSpan(x.time, "rt rtl", "") || "");
     }
-    m.addEventListener("click", ev => { ev.stopPropagation(); if (x.node.offsetParent) flashCard(x); else openMark(x); }); // its card, or with that hidden, the entry
-    m.addEventListener("dblclick", ev => { ev.stopPropagation(); openMark(x); });
+    m.addEventListener("click", ev => { ev.stopPropagation(); if (ev.detail > 1) return; if (x.node.offsetParent) flashCard(x); else openMark(x); }); // its card, or with that hidden, the entry
+    m.addEventListener("dblclick", ev => { ev.stopPropagation(); if (x.node.offsetParent) openMark(x); }); // hidden: the first click opened it
     (after.get(top) || top).after(m);
     after.set(top, m);
     x.mark = m; // 🔄️ lines the card up with this, not its line inside the speaker's box
