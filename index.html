@@ -2343,8 +2343,8 @@ function actorNames() {
 function npcFilter() {
   const name = $("npc").value.trim(), on = !!name, find = document.querySelector("[data-toggle=find]").checked;
   const who = on && document.querySelector("[data-toggle=present]").checked && actorNames();
-  const there = (e, text) => { // null: no list (a log day), match the text
-    if (!who || !Array.isArray(e?.actors)) return null;
+  const there = (e, text) => { // null: no list (a log day, an older SkyrimNet's playthrough) or nobody on it, match the text
+    if (!who || !Array.isArray(e?.actors) || !e.actors.length) return null;
     const n = e.actors.map(a => who.get(actorKey(a))).filter(Boolean);
     return n.length === e.actors.length ? n.join(" | ") : [...n, text()].join(" | "); // someone never named: their text too
   };

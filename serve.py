@@ -11,6 +11,7 @@ Reads, never writes (its one file of its own: your config.yaml, see user_config)
   logs/openrouter_output*.log  the model's responses, joined to prompts by request id
   <MO2 instance>/profiles/*/saves/*.ess, Documents/My Games/Skyrim*/Saves/*.ess   the game's saves (their headers only)
 """
+import errno
 import glob
 import http.server
 import ipaddress
@@ -282,7 +283,7 @@ TAILNET = ipaddress.ip_network("100.64.0.0/10")  # the addresses Tailscale gives
 def lan_setting(text):
     """config.yaml's lan: no, yes (every network this PC is on), tailscale (its Tailscale address only), or one of
     this PC's addresses. Returns (what it says, the address to listen on besides 127.0.0.1, or None)."""
-    m = re.search(r"^lan:\s*['\"]?([^'\"\s#]+)", text, re.M | re.I)
+    m = re.search(r"^lan:[ \t]*['\"]?([^'\"\s#]+)", text, re.M | re.I)  # on its own line: an empty lan: isn't the next line's word
     v = (m.group(1) if m else "no").lower()
     if v in ("yes", "true", "on"):
         return v, "0.0.0.0"
@@ -984,6 +985,7 @@ if __name__ == "__main__":
         assert not host_ok("evil.example:8791") and not host_ok("") and host_ok("192.168.1.5:8791") == LAN
         assert lan_setting("lan: no") == ("no", None) and lan_setting("x: 1") == ("no", None) and lan_setting("lan: yes # all") == ("yes", "0.0.0.0")
         assert lan_setting("lan: 192.168.1.88") == ("192.168.1.88", "192.168.1.88") and lan_setting("lan: 'TailScale'")[0] == "tailscale"
+        assert lan_setting("lan:\nyes: 1") == ("no", None) and lan_setting("lan: # off\ntailscale") == ("no", None)  # never the next line
         assert lan_setting("lan: 127.0.0.1") == ("127.0.0.1", None) and lan_setting("lan: ::1")[1] is None  # this PC: no second address
         assert lan_setting("lan: tailnet") == ("tailnet", None) and lan_setting("lan: 999.1.1.1")[1] is None  # unreadable: this PC only
         ts = lan_setting("lan: tailscale")[1]
@@ -1098,7 +1100,7 @@ if __name__ == "__main__":
         if not LAN:
             assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes
         assert get("/sn/nope")[0] == 404  # and only the read-only ones it lists
-        names = actors(SN, "live")
+        names = actors(SN, p[0]["db"])  # the DB `has` was read from
         assert ("uuid_mappings" not in has or names) and all(isinstance(i, int) and isinstance(n, str) and n for i, n in names), "uuid_mappings read wrong"
         try:  # the page itself in a headless browser, when Playwright is installed (for working on Loreview; never shipped)
             from playwright.sync_api import sync_playwright
@@ -1106,6 +1108,7 @@ if __name__ == "__main__":
             sync_playwright = None
             print("page: not checked in a browser (pip install playwright, then playwright install chromium)")
         if sync_playwright:
+            who = names[0][1] if names else "Lydia"  # an older SkyrimNet's DB names nobody: any name still runs the filter
             with sync_playwright() as pw:
                 try:
                     b = pw.chromium.launch(channel="msedge")
@@ -1120,12 +1123,12 @@ if __name__ == "__main__":
                 pg.evaluate("""name => { // 👥 one NPC, present: names, greying and the timeline bars
                   document.querySelector("[data-toggle=present]").checked = true;
                   document.querySelector("[data-toggle=present]").dispatchEvent(new Event("change"));
-                  const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", names[0][1])
+                  const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", who)
                 pg.wait_for_timeout(500)
                 drawn = pg.evaluate("document.querySelectorAll('main [data-i]').length")
                 b.close()
             assert not errs, errs
-            print(f"page: {drawn} lines drawn in a headless browser, with line-up on and Present: {names[0][1]}, no errors")
+            print(f"page: {drawn} lines drawn in a headless browser, with line-up on and Present: {who}, no errors")
         srv.shutdown()
         print(f"saves: {len(sv)} you made in {len(save_dirs(SN))} folders, {len(tagged)} tagged by SkyrimNet, {len(live)} in the newest playthrough")
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
@@ -1134,7 +1137,9 @@ if __name__ == "__main__":
     try:
         server = Server((LAN_IP if LAN_IP == "0.0.0.0" else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
     except OSError as e:
-        print(paint(WARN, f"Port {PORT} is taken ({e.strerror or e}): Loreview is probably running already in another window. Use that one, or close it first."))
+        taken = e.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None))
+        print(paint(WARN, f"Port {PORT} is taken: Loreview is probably running already in another window. Use that one, or close it first."
+                    if taken else f"Can't listen on port {PORT}: {e.strerror or e}"))
         sys.exit(1)
     servers, lan_failed = [server], None
     if LAN_IP and LAN_IP != "0.0.0.0":  # one address besides this PC's own: the in-game view and this PC's browser use 127.0.0.1
