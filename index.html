@@ -318,6 +318,9 @@
   #mbody.aligned { --dash:repeating-linear-gradient(to bottom, rgb(255 255 255 / .22) 0 3px, transparent 3px 6px);
                    background:var(--dash) 35% 0 / 1px 100% no-repeat local, var(--dash) 70% 0 / 1px 100% no-repeat local; }
   #mbody.aligned .memcard { margin:0; }
+  /* 🔄️ the game hour beside the chat line it starts at, behind the cards (z-index -1: the column's own layer) */
+  .hourmark { position:absolute; left:0; right:0; z-index:-1; pointer-events:none; border-top:1px solid rgb(255 255 255 / .07);
+              padding:1px 10px 0; text-align:left; color:var(--muted); opacity:.6; font-size:calc(11px * var(--fs)); }
   .memcard.undone { background:hsl(0 0% 15%); border:1px dashed var(--line); color:var(--muted); } /* ⏪ the fold of cards from undone play */
   .memcard.undone b { color:var(--fg); }
   .memcard img { display:block; width:100%; height:auto; aspect-ratio:16 / 9; max-height:240px; object-fit:cover; /* 16:9, cropped top and bottom in a wide column */ border-radius:6px; margin:5px 0 3px; }
@@ -2383,6 +2386,7 @@ function alignSide() {
   alignPts = []; alignKey = ""; alignShort = 0;
   mb.classList.toggle("aligned", on);
   for (const x of side) x.node.style.marginTop = "";
+  for (const n of mb.querySelectorAll(".hourmark")) n.remove();
   alignSpacer.style.height = "0";
   if (!on) return;
   mb.append(alignSpacer); // last, after renderSide refilled the column
@@ -2390,6 +2394,13 @@ function alignSide() {
   if (!cards.length) return;
   const lineY = at => { let j = Math.min(at, rows.length - 1); while (j > 0 && !rows[j].node.offsetParent) j--; return rows[j] ? Math.round(rows[j].node.getBoundingClientRect().top + scrollY) : 0; }; // whole pixels: crowded stretches multiply any error
   const want = cards.map(x => x.mark?.offsetParent ? Math.round(x.mark.getBoundingClientRect().top + scrollY) : lineY(x.at)), hs = cards.map(x => x.node.getBoundingClientRect().height); // exact: whole-pixel heights add up over hundreds of cards
+  const hours = []; // [page y, "4:00 AM, Morndas, 18th of Last Seed, 4E 201"] for each drawn line that starts a new game hour
+  for (let i = drawStart, last = null; i < Math.min(drawEnd, rows.length); i++) { // drawEnd: Infinity when drawn to the end
+    const t = rows[i].e.gameTimeStr || "", key = /^\d{1,2}:\d\d [AP]M, /.test(t) && t.replace(/:\d\d/, ":00"); // the hour, with its day
+    if (!key || key === last || !rows[i].node.offsetParent) continue;
+    if (last) hours.push([Math.round(rows[i].node.getBoundingClientRect().top + scrollY), key]);
+    last = key;
+  }
   let end = cards[0].node.offsetTop; // the column's top padding
   cards.forEach((x, k) => {
     const top = Math.max(want[k], end + (k ? 8 : 0));
@@ -2398,6 +2409,12 @@ function alignSide() {
     end = top + hs[k];
   });
   alignPts = easeAlign(alignPts);
+  mb.append(...hours.map(([y, t]) => { // where the cards' own lines map; gameTime: both forms, ☰ Short game dates picks one
+    const n = el("div", "hourmark");
+    n.style.top = Math.round(alignY(y)) + "px";
+    n.append(gameTime(t));
+    return n;
+  }));
   alignSpacer.style.height = Math.max(30, document.documentElement.scrollHeight - end + innerHeight) + "px";
   // At the bottom of the page the column stops where alignScroll puts it. If the last cards are still below its edge,
   // updatePosition makes up the difference over the last screen of scrolling (cards run a little ahead of their lines there).

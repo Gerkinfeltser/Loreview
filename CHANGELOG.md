@@ -4,6 +4,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- 🔄️ With line-up on, faint game-hour marks with the date (short or long, as ☰ Short game dates says) run behind the cards on the left, beside the first chat line of each new hour; a card hides any it lies over.
 - 🌐 `lan: tailscale` no longer stops serve.py from starting before the network is up, and finds the Tailscale address when Windows doesn't list it under the PC's name. When the address can't be used, the message says why.
 - 📂 A playthrough from an older SkyrimNet, whose DB doesn't record who was present, opens again.
 - 👥 Present: an event where someone was present but has never spoken is matched by its text too, so it isn't greyed out just because their name isn't known yet.
