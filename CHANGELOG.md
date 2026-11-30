@@ -32,7 +32,7 @@ What changed for someone using the page, newest first. The README describes how 
 - 📡 Clicking the word *History* in the top bar goes back to Live.
 - 📡 History's box is green while it shows the running game, so it's clear you're not on a history item.
 - 🧾 The popup's resize corner also works where a browser has no pointer events (in game through Magelight).
-- 🏷️ 0.2.0-rc4 in ℹ️ About.
+- 🏷️ 0.2.0-rc5 in ℹ️ About.
 - 📜 New name: **Loreview** · for SkyrimNet (an unofficial add-on). ☰ says *About 📜 Loreview*.
 - 📦 One mod zip for MO2 or Vortex (`python serve.py --package`): the helper and the page in `SKSE/Plugins/Loreview/`, started with `loreview.bat` at the top, and the in-game view in `Magelight/Loreview/`.
 - 🎮 In game with Magelight UI: F7 opens the page over the game, with history, memories, pictures and your settings from serve.py, which answers only Magelight's own browser. ☰ shows the key, and how to change it with a copy of the manifest in overwrite.
