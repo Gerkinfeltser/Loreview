@@ -4,6 +4,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- 🌐 When the `lan:` address can't be used, the window says so once, not twice with a wrong reason; `lan: 127.0.0.1` means this PC only, with no warning.
 - 📜 loreview.bat's window has a new look: a short block with the address, the modlist being played, your settings and LAN, in colour, with the window titled 📜 Loreview. A page that stops waiting for an answer (a reload) no longer prints a traceback there.
 - 📜 Starting loreview.bat while it's already running says so and stops, instead of a second copy quietly sharing the port.
 - 👥 The filter's name list offers everyone present in the view, not just those who spoke.

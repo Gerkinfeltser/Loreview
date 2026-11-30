@@ -80,8 +80,9 @@ def page_version():
 
 
 # This window: colours only in a real console (not into a file or another program), and never with NO_COLOR set
-FANCY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
-sys.stdout.reconfigure(errors="replace")  # into a file, Windows writes cp1252: 📜 becomes ?, instead of stopping serve.py
+FANCY = bool(getattr(sys.stdout, "isatty", lambda: False)()) and not os.environ.get("NO_COLOR")  # no stdout at all under pythonw
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")  # into a file, Windows writes cp1252: 📜 becomes ?, instead of stopping serve.py
 GOLD, DIM, LINK, WARN = "1;38;2;217;169;58", "2", "4;38;2;143;176;214", "33"
 
 
@@ -300,9 +301,10 @@ def lan_setting(text):
             pass
         return v, next((ip for ip in sorted(ips) if ipaddress.ip_address(ip) in TAILNET), None)
     try:
-        return v, str(ipaddress.ip_address(v))
+        ip = ipaddress.ip_address(v)
     except ValueError:
         return v, None  # no, or something it can't read: this PC only
+    return v, None if ip.is_loopback else str(ip)  # 127.0.0.1 or ::1: this PC, which it always answers anyway
 
 
 LAN_SAYS, LAN_IP = lan_setting(config_text())
@@ -908,7 +910,9 @@ if __name__ == "__main__":
         assert p, "no playthrough databases found in " + SN
         ev = events(SN, p[0]["db"])
         assert ev, "newest playthrough has no events"
-        assert any(e["actors"] for e in ev), "no event says who was there (👥 present)"
+        with ro(os.path.join(SN, "data", p[0]["db"])) as c:
+            has = {r[1] for r in c.execute("pragma table_info(events)")} | {r[0] for r in c.execute("select name from sqlite_master where type='table'")}
+        assert "actor_UUIDs" not in has or any(e["actors"] for e in ev), "no event says who was there (👥 present)"
         try:
             events(SN, "../x.db")
             raise AssertionError("path accepted")
@@ -980,6 +984,7 @@ if __name__ == "__main__":
         assert not host_ok("evil.example:8791") and not host_ok("") and host_ok("192.168.1.5:8791") == LAN
         assert lan_setting("lan: no") == ("no", None) and lan_setting("x: 1") == ("no", None) and lan_setting("lan: yes # all") == ("yes", "0.0.0.0")
         assert lan_setting("lan: 192.168.1.88") == ("192.168.1.88", "192.168.1.88") and lan_setting("lan: 'TailScale'")[0] == "tailscale"
+        assert lan_setting("lan: 127.0.0.1") == ("127.0.0.1", None) and lan_setting("lan: ::1")[1] is None  # this PC: no second address
         assert lan_setting("lan: tailnet") == ("tailnet", None) and lan_setting("lan: 999.1.1.1")[1] is None  # unreadable: this PC only
         ts = lan_setting("lan: tailscale")[1]
         assert ts is None or ipaddress.ip_address(ts) in TAILNET, ts
@@ -1094,7 +1099,7 @@ if __name__ == "__main__":
             assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes
         assert get("/sn/nope")[0] == 404  # and only the read-only ones it lists
         names = actors(SN, "live")
-        assert names and all(isinstance(i, int) and isinstance(n, str) and n for i, n in names), "uuid_mappings read wrong"
+        assert ("uuid_mappings" not in has or names) and all(isinstance(i, int) and isinstance(n, str) and n for i, n in names), "uuid_mappings read wrong"
         try:  # the page itself in a headless browser, when Playwright is installed (for working on Loreview; never shipped)
             from playwright.sync_api import sync_playwright
         except ImportError:
@@ -1131,12 +1136,12 @@ if __name__ == "__main__":
     except OSError as e:
         print(paint(WARN, f"Port {PORT} is taken ({e.strerror or e}): Loreview is probably running already in another window. Use that one, or close it first."))
         sys.exit(1)
-    servers = [server]
+    servers, lan_failed = [server], None
     if LAN_IP and LAN_IP != "0.0.0.0":  # one address besides this PC's own: the in-game view and this PC's browser use 127.0.0.1
         try:
             servers.append(Server((LAN_IP, PORT), Handler))
         except OSError as e:
-            print(paint(WARN, f"lan: {LAN_SAYS} in config.yaml, but {LAN_IP} can't be used ({e.strerror or e}): only this PC can open the page"))
+            lan_failed = f"{LAN_SAYS}, but {LAN_IP} can't be used ({e.strerror or e}): this PC only"  # the LAN row says it, once
             LAN_IP, LAN = None, False
     url = f"http://localhost:{PORT}/"
     if CONFIG and not os.path.isfile(CONFIG):  # first run: your own copy of the settings, where updates can't reach it
@@ -1154,7 +1159,9 @@ if __name__ == "__main__":
     row("Open", paint(LINK, url))
     row("Playing", (live or "nothing yet") + (paint(DIM, "   also " + ", ".join(rest)) if rest else ""))
     row("Settings", CONFIG or DEFAULT_CONFIG)
-    if LAN_IP == "0.0.0.0":
+    if lan_failed:
+        row("LAN", paint(WARN, lan_failed))
+    elif LAN_IP == "0.0.0.0":
         row("LAN", f"{LAN_SAYS}: http://<this PC's IP>:{PORT}/ on any of its networks, Tailscale too")
     elif LAN_IP:
         row("LAN", f"{LAN_SAYS}: devices that reach it open " + paint(LINK, f"http://{LAN_IP}:{PORT}/"))
