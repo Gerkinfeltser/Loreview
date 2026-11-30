@@ -289,18 +289,13 @@ def lan_setting(text):
         return v, "0.0.0.0"
     if v == "tailscale":  # None while Tailscale isn't up (just after a reboot, say)
         import socket
-        ips = set()
-        try:
-            ips |= {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
-        except OSError:  # the name doesn't resolve (no network yet)
-            pass
-        try:  # the address the route to Tailscale's own DNS leaves from; connect() on UDP sends nothing
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:  # the address the route to Tailscale's own DNS leaves from (connect() on UDP sends nothing, asks no DNS):
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:  # Tailscale's while it's up, the home network's when not
                 s.connect(("100.100.100.100", 53))
-                ips.add(s.getsockname()[0])
-        except OSError:
-            pass
-        return v, next((ip for ip in sorted(ips) if ipaddress.ip_address(ip) in TAILNET), None)
+                ip = s.getsockname()[0]
+        except OSError:  # no network yet
+            return v, None
+        return v, ip if ipaddress.ip_address(ip) in TAILNET else None
     try:
         ip = ipaddress.ip_address(v)
     except ValueError:
@@ -623,7 +618,7 @@ def diary(sn, db="", day=""):
     return from_dbs(sn, diary_in, db, day)
 
 
-def actors_in(path, start=0, end=0):
+def actors_in(path):  # no time window: from_dbs's day mode would fail here, not answer for every day
     """[[actor id, name], ...] from SkyrimNet's own list: 👥 names NPCs who never spoke."""
     try:
         with ro(path) as c:
@@ -1114,19 +1109,22 @@ if __name__ == "__main__":
                     b = pw.chromium.launch(channel="msedge")
                 except Exception:
                     b = pw.chromium.launch()
-                pg, errs = b.new_page(), []
-                pg.on("pageerror", lambda e: errs.append(str(e)))
-                pg.add_init_script("localStorage['snev.align'] = '1'")  # 🔄️ line-up on: its hour marks too
-                pg.goto(f"http://localhost:{srv.server_port}/")
-                pg.wait_for_function("document.querySelectorAll('main [data-i]').length > 0", timeout=30000)
-                pg.wait_for_timeout(2000)  # the context column loads after the chat
-                pg.evaluate("""name => { // 👥 one NPC, present: names, greying and the timeline bars
-                  document.querySelector("[data-toggle=present]").checked = true;
-                  document.querySelector("[data-toggle=present]").dispatchEvent(new Event("change"));
-                  const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", who)
-                pg.wait_for_timeout(500)
-                drawn = pg.evaluate("document.querySelectorAll('main [data-i]').length")
-                b.close()
+                try:
+                    pg, errs = b.new_page(), []
+                    pg.on("pageerror", lambda e: errs.append(str(e)))
+                    pg.add_init_script("localStorage['snev.align'] = '1'")  # 🔄️ line-up on: its hour marks too
+                    pg.goto(f"http://localhost:{srv.server_port}/")
+                    pg.wait_for_function("document.querySelectorAll('main [data-i]').length > 0", timeout=30000)
+                    pg.wait_for_timeout(2000)  # the context column loads after the chat
+                    for name in (who, "dragon"):  # 👥 one NPC, present (names, greying, timeline bars); then a word, by its text
+                        pg.evaluate("""name => {
+                          document.querySelector("[data-toggle=present]").checked = true;
+                          document.querySelector("[data-toggle=present]").dispatchEvent(new Event("change"));
+                          const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", name)
+                        pg.wait_for_timeout(500)
+                    drawn = pg.evaluate("document.querySelectorAll('main [data-i]').length")
+                finally:
+                    b.close()
             assert not errs, errs
             print(f"page: {drawn} lines drawn in a headless browser, with line-up on and Present: {who}, no errors")
         srv.shutdown()
@@ -1137,7 +1135,7 @@ if __name__ == "__main__":
     try:
         server = Server((LAN_IP if LAN_IP == "0.0.0.0" else "127.0.0.1", PORT), Handler)  # bind first, so the page is up when the browser asks
     except OSError as e:
-        taken = e.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None))
+        taken = e.errno is not None and e.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", errno.EADDRINUSE))
         print(paint(WARN, f"Port {PORT} is taken: Loreview is probably running already in another window. Use that one, or close it first."
                     if taken else f"Can't listen on port {PORT}: {e.strerror or e}"))
         sys.exit(1)

@@ -2322,7 +2322,7 @@ let npcStarts = [], npcRuns = []; // npcRuns: [first, last] row of each run of m
 // SkyrimNet's own list of names (actorDb, from its uuid_mappings) comes first, so an NPC who never spoke is named too;
 // a different name the chat used is added to it. Keys go through actorKey: a number here, a string from another feed.
 let actorDb = new Map();
-const actorKey = id => String(+id);
+const actorKey = id => Number.isFinite(+id) ? String(+id) : String(id); // a non-numeric id stays itself
 function actorNames() {
   const m = new Map(actorDb), said = new Set();
   const add = (id, n) => {
@@ -2342,16 +2342,19 @@ function actorNames() {
 }
 function npcFilter() {
   const name = $("npc").value.trim(), on = !!name, find = document.querySelector("[data-toggle=find]").checked;
-  const who = on && document.querySelector("[data-toggle=present]").checked && actorNames();
+  const present = on && document.querySelector("[data-toggle=present]").checked;
+  const re = new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const names = present && actorNames();
+  const here = names && new Set(rows.flatMap(r => Array.isArray(r.e.actors) ? r.e.actors.map(actorKey) : []));
+  const who = names && [...names].some(([k, n]) => here.has(k) && re.test(n)) && names; // 👥 by presence only for someone in this view: "ale" goes by the text
   const there = (e, text) => { // null: no list (a log day, an older SkyrimNet's playthrough) or nobody on it, match the text
     if (!who || !Array.isArray(e?.actors) || !e.actors.length) return null;
     const n = e.actors.map(a => who.get(actorKey(a))).filter(Boolean);
     return n.length === e.actors.length ? n.join(" | ") : [...n, text()].join(" | "); // someone never named: their text too
   };
-  document.body.classList.toggle("npcf", on && !find && !who); // hiding what doesn't match
-  document.body.classList.toggle("dimout", !!who); // 👥: greying it instead, so what they were there for stands out in place
+  document.body.classList.toggle("npcf", on && !find && !present); // hiding what doesn't match
+  document.body.classList.toggle("dimout", present); // 👥: greying it instead, so what they were there for stands out in place
   document.body.classList.toggle("finding", on);
-  const re = new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
   npcStarts = []; npcRuns = [];
   let last = null, lines = 0, cards = 0;
   for (const [i, r] of rows.entries()) {
