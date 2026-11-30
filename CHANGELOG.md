@@ -6,6 +6,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ### 2026-11-30
 
+- ⛶ in a popup's header fills the window with it, and ⛶ again shrinks it back; the next popup opens the same way.
 - 🪪 Dynamic bio updates in the context column: what the model said it changed, which blocks of the bio really changed, were added or were dropped, and the whole new bio, with a *bio updated* 📌 marker and 🧾 for the request. Read from the prompt logs, as SkyrimNet records no event for them.
 - 📔 A diary entry the model wrapped in ```` ```markdown ```` reads as text, not as one long code block, and its memory copy is left out with the others.
 - 🌐 `lan: tailscale` in config.yaml lets only your Tailscale devices open the page (`lan: yes` lets in your whole home network too), and `lan: 192.168.1.20` only that one address of this PC.
