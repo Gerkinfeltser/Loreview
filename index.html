@@ -243,6 +243,11 @@
   #nclear { font-size:1.45em; line-height:1; }
   body.npcf .npcout { display:none !important; } body:not(.finding) .npcstep { display:none; }
   body.dimout .npcout:not(.divider) { opacity:.3; filter:grayscale(1); } body.dimout .grp.npcout .npcout { opacity:1; filter:none; } /* 👥 not there: greyed, once (a box and its lines) */
+  /* the names under 🔍 where the browser draws no <datalist> list (Magelight's): ownList() */
+  .ownlist { position:fixed; z-index:50; max-height:50vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:4px;
+             box-shadow:0 4px 14px #0008; font-size:calc(12.5px * var(--fs)); }
+  .ownlist div { padding:3px 10px; cursor:pointer; white-space:nowrap; }
+  .ownlist div:hover { background:#ffffff14; }
   .findbar { display:inline-flex; align-items:center; gap:2px; margin:0 6px; position:relative; }
   .findbar .srch { position:absolute; left:6px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; font-size:calc(12px * var(--fs)); line-height:1; } /* inside the box: clicks go to it */ #nfind { font-size:calc(12px * var(--fs)); color:var(--muted); margin:0 4px; }
   body.finding:not(.npcf) .hit { box-shadow:0 0 0 2px #d9a93a; border-radius:8px; } /* 🔦 a match */ /* 👤 one NPC's lines */
@@ -451,7 +456,7 @@
 <header>
   <span class="dot" id="dot" title="server"></span>
   <span class="where" id="where">Waiting for SkyrimNet on <b id="host"></b>…</span>
-  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything. Press / to open it"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><label class="tbtn npcstep" title="Present: what this NPC was there for (the lines said around them, by anyone) and, in the context column, their own memories and diaries; the rest stays, greyed (off: only the lines and cards holding the name or words)"><input type="checkbox" data-toggle="present" hidden>👥</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span><details class="menu pick" id="marks"><summary title="Where each kind shows: its 📌 markers in the chat, its cards in the context column">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><table class="pins"><tr><th></th><th></th><th title="📌 markers in the chat, after the line each was made at (click one for its card)">📌 chat</th><th title="Cards in the context column">▤ column</th></tr><tr class="all"><td>all</td><td></td><td></td><td></td></tr></table></div></details><span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" id="follow" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
+  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything. Press / to open it"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches and grey the rest, and step through the matches one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><label class="tbtn npcstep" title="Present: what this NPC was there for (the lines said around them, by anyone) and, in the context column, their own memories and diaries; with 🔦 the rest stays, greyed (off: only the lines and cards holding the name or words)"><input type="checkbox" data-toggle="present" hidden>👥</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span><details class="menu pick" id="marks"><summary title="Where each kind shows: its 📌 markers in the chat, its cards in the context column">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><table class="pins"><tr><th></th><th></th><th title="📌 markers in the chat, after the line each was made at (click one for its card)">📌 chat</th><th title="Cards in the context column">▤ column</th></tr><tr class="all"><td>all</td><td></td><td></td><td></td></tr></table></div></details><span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" id="follow" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
   
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
@@ -481,7 +486,7 @@
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
 <aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.2.0</span><span class="x" title="Close">×</span></div>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.0</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/Loreview" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -1584,6 +1589,7 @@ function popFind(d) {
   // built like the top bar's 🔍 filter: the icon inside the box, ×, the count and ▲ ▼ once there's something to find
   const wrap = el("span", "findbar pfind"), box = el("input"), n = el("span", "n"), up = el("span", "tbtn", "▲"), down = el("span", "tbtn", "▼"), clear = el("span", "tbtn clr", "×");
   box.type = "search"; box.placeholder = "Find: name or words"; box.setAttribute("list", "npcnames");
+  ownList(box);
   box.title = "Find words or a name in this popup and its prompt (Enter: next, Shift+Enter: previous)";
   up.title = "Previous match"; down.title = "Next match"; clear.title = "Clear";
   wrap.append(el("span", "srch", "🔍"), box, clear, n, up, down);
@@ -2320,9 +2326,11 @@ let npcStarts = [], npcRuns = []; // npcRuns: [first, last] row of each run of m
 // 👥: names by actor id, from the lines each said, thought or was spoken to (an NPC who never did stays unnamed).
 // Ids past 2^53 lose digits in JSON.parse, but the same way in every field, so they still match each other.
 // SkyrimNet's own list of names (actorDb, from its uuid_mappings) comes first, so an NPC who never spoke is named too;
-// a different name the chat used is added to it. Keys go through actorKey: a number here, a string from another feed.
+// a different name the chat used is added to it. Keys go through actorKey: SkyrimNet's database (serve.py) gives an id as
+// a number, its live feed as 16 hex digits ("5ABA8458A177CFFE" is 6537683325282668542, Hulda); both become that number's
+// text, signed as SQLite keeps it, and rounded as JSON.parse rounds the database's.
 let actorDb = new Map();
-const actorKey = id => Number.isFinite(+id) ? String(+id) : String(id); // a non-numeric id stays itself
+const actorKey = id => typeof id === "string" && /^[0-9a-f]{1,16}$/i.test(id) ? String(Number(BigInt.asIntN(64, BigInt("0x" + id)))) : String(id);
 function actorNames() {
   const m = new Map(actorDb), said = new Set();
   const add = (id, n) => {
@@ -2352,8 +2360,8 @@ function npcFilter() {
     const n = e.actors.map(a => who.get(actorKey(a))).filter(Boolean);
     return n.length === e.actors.length ? n.join(" | ") : [...n, text()].join(" | "); // someone never named: their text too
   };
-  document.body.classList.toggle("npcf", on && !find && !present); // hiding what doesn't match
-  document.body.classList.toggle("dimout", present); // 👥: greying it instead, so what they were there for stands out in place
+  document.body.classList.toggle("npcf", on && !find); // 🔦 off: hiding what doesn't match (👥 or not: it only decides what matches)
+  document.body.classList.toggle("dimout", on && find); // 🔦 on: keeping it, greyed, so the matches stand out in place
   document.body.classList.toggle("finding", on);
   npcStarts = []; npcRuns = [];
   let last = null, lines = 0, cards = 0;
@@ -2388,6 +2396,31 @@ function npcFilter() {
   }
   updatePosition();
 }
+// Magelight's browser (Ultralight) draws no list for a <datalist>: there the names show in a list of our own, under the box.
+// ?ownlist turns it on in another browser, to try it.
+const OWN_LIST = /Ultralight\//.test(navigator.userAgent) || /[?&]ownlist\b/.test(location.search);
+function ownList(box) {
+  if (!OWN_LIST) return;
+  const list = el("div", "ownlist");
+  const show = () => {
+    const q = box.value.trim().toLowerCase();
+    const names = [...$("npcnames").querySelectorAll("option")].map(o => o.value).filter(n => n.toLowerCase().includes(q) && n.toLowerCase() !== q);
+    if (!names.length) return list.remove();
+    list.replaceChildren(...names.map(n => {
+      const o = el("div", null, n);
+      o.addEventListener("mousedown", ev => { ev.preventDefault(); box.value = n; box.dispatchEvent(new Event("input")); list.remove(); }); // before the box loses focus
+      return o;
+    }));
+    const r = box.getBoundingClientRect();
+    Object.assign(list.style, { left: r.left + "px", top: r.bottom + 2 + "px", minWidth: r.width + "px" });
+    (box.closest("dialog") || document.body).append(list); // in a popup: inside it, or the popup would cover it
+  };
+  box.addEventListener("focus", () => setTimeout(show)); // after the names are gathered on focus
+  box.addEventListener("input", show);
+  box.addEventListener("blur", () => list.remove());
+  box.addEventListener("keydown", ev => { if (ev.key === "Escape") list.remove(); });
+}
+ownList($("npc"));
 $("npc").addEventListener("input", npcFilter);
 for (const t of ["find", "present"]) document.querySelector(`[data-toggle=${t}]`).addEventListener("change", npcFilter);
 document.addEventListener("keydown", ev => {

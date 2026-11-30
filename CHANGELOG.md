@@ -2,8 +2,11 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
-## Unreleased
+## v0.3.0
 
+- 🏷️ 0.3.0 in ℹ️ About.
+- 🔦 means one thing with or without 👥: off, what doesn't match is hidden; on, everything stays, the matches outlined and the rest greyed. (With 👥 on, 🔦 made no visible difference.)
+- 🔍 In game, the filter's names show as a list under the box as you type (Magelight's browser draws none of its own).
 - 👥 With Present on, a word that isn't someone's name (*dragon*, *ale*) finds the lines and cards holding it, instead of nothing.
 - 👥 A line that records nobody present (an older SkyrimNet's playthrough) goes by its text again instead of being greyed; a port Loreview can't use for another reason no longer says it's already running; an empty `lan:` no longer reads the next line.
 - 🌐 When the `lan:` address can't be used, the window says so once, not twice with a wrong reason; `lan: 127.0.0.1` means this PC only, with no warning.

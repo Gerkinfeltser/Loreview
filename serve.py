@@ -1123,6 +1123,8 @@ if __name__ == "__main__":
                           const box = document.getElementById("npc"); box.value = name; box.dispatchEvent(new Event("input")); }""", name)
                         pg.wait_for_timeout(500)
                     drawn = pg.evaluate("document.querySelectorAll('main [data-i]').length")
+                    # the live feed's ids are hex, the database's numbers: 👥 must take them for the same NPC
+                    assert pg.evaluate("actorKey('5ABA8458A177CFFE') === actorKey(JSON.parse('6537683325282668542'))"), "live and database actor ids differ"
                 finally:
                     b.close()
             assert not errs, errs
