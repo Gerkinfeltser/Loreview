@@ -468,7 +468,7 @@
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
 <aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.2.0-rc5</span><span class="x" title="Close">×</span></div>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.2.0</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/Loreview" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -516,8 +516,11 @@ function batBox() {
   out.append(row, el("div", "note", "To start it: 📋 copy the path, press Win+R, paste it (Ctrl+V), press Enter. Loreview picks it up by itself within a few seconds."));
   row.append(box, copy);
   // a guess from the page's own address: right in Data, but under MO2 that's the game's view of the mod, not a real folder
-  if (!known) out.append(el("div", "note", "That's where it is if the mod is in Skyrim's Data folder. With MO2 it's in the Loreview mod's own folder "
-    + "(right-click Loreview in MO2: Open in Explorer). Open Loreview once while loreview.bat runs and this shows that path."));
+  out.append(el("div", "note", known
+    // remembered: right until the mod moves (MO2 names each version's folder anew)
+    ? "Where it was the last time it ran. If Loreview was updated or moved since, it's in the Loreview mod's own folder (right-click Loreview in MO2: Open in Explorer)."
+    : "That's where it is if the mod is in Skyrim's Data folder. With MO2 it's in the Loreview mod's own folder "
+      + "(right-click Loreview in MO2: Open in Explorer). Open Loreview once while loreview.bat runs and this shows that path."));
   iconize(out);
   return out;
 }
