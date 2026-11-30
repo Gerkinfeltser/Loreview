@@ -2,6 +2,12 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
+## Unreleased
+
+### 2026-11-29
+
+- 👥 *Present*, beside 🔍's 🔦: pick an NPC and what they were there for stands out: every line said around them, by anyone, and in the context column their own memories and diaries and the mod events they were at. The rest stays in place, greyed.
+
 ## v0.2.0 · 2026-11-29
 
 ### 2026-11-29

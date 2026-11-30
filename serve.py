@@ -320,15 +320,16 @@ def events(sn, db):
     path = os.path.join(sn, "data", db)
     with ro(path) as c:
         rows = c.execute("select id, event_type, event_data, location, game_time, game_time_str, local_time,"
-                         " originating_actor_UUID, target_actor_UUID from events order by id").fetchall()
+                         " originating_actor_UUID, target_actor_UUID, actor_UUIDs from events order by id").fetchall()
     out = []
-    for i, t, d, loc, gt, gts, lt, o, tg in rows:
+    for i, t, d, loc, gt, gts, lt, o, tg, a in rows:
         try:
             data = json.loads(d) if d else {}
         except ValueError:
             data = {"raw": d}
         out.append({"id": i, "type": t, "data": data, "location": loc, "gameTime": gt, "gameTimeStr": gts,
-                    "localTime": lt, "originatingActor": o, "targetActor": tg, "formatted_text": ""})
+                    "localTime": lt, "originatingActor": o, "targetActor": tg, "actors": _json(a, []),
+                    "formatted_text": ""})  # actors: who was there, as SkyrimNet's own feed sends it
     return out
 
 
@@ -830,7 +831,9 @@ if __name__ == "__main__":
             pass
         p = playthroughs(SN)
         assert p, "no playthrough databases found in " + SN
-        assert events(SN, p[0]["db"]), "newest playthrough has no events"
+        ev = events(SN, p[0]["db"])
+        assert ev, "newest playthrough has no events"
+        assert any(e["actors"] for e in ev), "no event says who was there (👥 present)"
         try:
             events(SN, "../x.db")
             raise AssertionError("path accepted")

@@ -242,6 +242,7 @@
   #npc::-webkit-search-cancel-button,.pfind input::-webkit-search-cancel-button, .pfind input::-webkit-calendar-picker-indicator { display:none !important; } /* the popup's: no list arrow, names still offered as you type */ /* too small to hit: the × beside it clears */
   #nclear { font-size:1.45em; line-height:1; }
   body.npcf .npcout { display:none !important; } body:not(.finding) .npcstep { display:none; }
+  body.dimout .npcout:not(.divider) { opacity:.3; filter:grayscale(1); } body.dimout .grp.npcout .npcout { opacity:1; filter:none; } /* 👥 not there: greyed, once (a box and its lines) */
   .findbar { display:inline-flex; align-items:center; gap:2px; margin:0 6px; position:relative; }
   .findbar .srch { position:absolute; left:6px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; font-size:calc(12px * var(--fs)); line-height:1; } /* inside the box: clicks go to it */ #nfind { font-size:calc(12px * var(--fs)); color:var(--muted); margin:0 4px; }
   body.finding:not(.npcf) .hit { box-shadow:0 0 0 2px #d9a93a; border-radius:8px; } /* 🔦 a match */ /* 👤 one NPC's lines */
@@ -417,7 +418,7 @@
 <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
 <symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
-<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
 <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
 <symbol id="i-arrow-up-to-line" viewBox="0 0 24 24"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></symbol>
@@ -438,7 +439,7 @@
 <header>
   <span class="dot" id="dot" title="server"></span>
   <span class="where" id="where">Waiting for SkyrimNet on <b id="host"></b>…</span>
-  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything. Press / to open it"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span><details class="menu pick" id="marks"><summary title="Where each kind shows: its 📌 markers in the chat, its cards in the context column">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><table class="pins"><tr><th></th><th></th><th title="📌 markers in the chat, after the line each was made at (click one for its card)">📌 chat</th><th title="Cards in the context column">▤ column</th></tr><tr class="all"><td>all</td><td></td><td></td><td></td></tr></table></div></details><span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" id="follow" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
+  <span class="findbar"><span class="srch">🔍</span><input id="npc" type="search" list="npcnames" placeholder="Filter: name or words" title="Only the lines holding this name or these words: in what was said, thought or narrated, or who said it and to whom. Filters the chat and the context column. Pick a name from the list, or type anything. Press / to open it"><datalist id="npcnames"></datalist><span class="tbtn npcstep" id="nclear" title="Clear: every line again">×</span><label class="tbtn npcstep" title="Find: keep every line and card, outline the matches, and step through them one by one with the arrows (off: hide what doesn't match)"><input type="checkbox" data-toggle="find" hidden>🔦</label><label class="tbtn npcstep" title="Present: what this NPC was there for (the lines said around them, by anyone) and, in the context column, their own memories and diaries; the rest stays, greyed (off: only the lines and cards holding the name or words)"><input type="checkbox" data-toggle="present" hidden>👥</label><span class="n npcstep" id="nfind" title="Matching lines, and cards in the context column"></span><span class="tbtn npcstep" id="nprev" title="Previous run of matching lines (a new run starts in a new place or after 5 real minutes without one); with 🔦, the previous match">▲</span><span class="tbtn npcstep" id="nnext" title="Next run of matching lines; with 🔦, the next match">▼</span></span><details class="menu pick" id="marks"><summary title="Where each kind shows: its 📌 markers in the chat, its cards in the context column">📌 <span class="n" id="nmark">0</span></summary><div class="panel"><table class="pins"><tr><th></th><th></th><th title="📌 markers in the chat, after the line each was made at (click one for its card)">📌 chat</th><th title="Cards in the context column">▤ column</th></tr><tr class="all"><td>all</td><td></td><td></td><td></td></tr></table></div></details><span class="tbtn" id="jtop" title="Top: both columns to the start">🔝</span><span class="tbtn" id="jend" title="End: both columns to the latest line (just a jump: 📡 follow live keeps following)">🔚</span><label class="tbtn" id="follow" title="Follow live: keep the newest line in view as new lines arrive, while you are at the end (scroll up to read and it waits, dashed, until you come back down; clicking it then goes back to the end). Off: new lines are added below without scrolling"><input type="checkbox" data-toggle="autoscroll" checked hidden>📡</label>
   
   <label class="tbtn" title="Colour names: in the chat and in the context column's cards"><input type="checkbox" data-toggle="names" checked hidden>🎨</label>
   <label class="tbtn" title="Timeline by game time: a long sleep or journey takes room, and gaps of an hour or more are greyed (off: an even share per event)"><input type="checkbox" data-toggle="bytime" hidden>🌓</label>
@@ -579,7 +580,7 @@ $("host").textContent = HOST;
 // Toggles, remembered across reloads.
 // Emoji → icon in the sprite above. The code keeps writing emoji: iconize() swaps each one it finds in text for an icon,
 // keeping the emoji beside it (hidden) for ☰ Use emoji, on the page at start and on anything added later.
-const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
+const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "👥": "users", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
 const EMOJI_RE = new RegExp(`(?:${Object.keys(EMOJI_ICON).join("|")})\uFE0F?`, "gu");
 const SVG_NS = "http://www.w3.org/2000/svg";
 function icon(e, name = EMOJI_ICON[e.replace("\uFE0F", "")]) { // name: another icon for the same emoji (the prompt's \uD83E\uDDFE)
@@ -2195,16 +2196,31 @@ for (const [id, dir] of [["lprev", -1], ["lnext", 1], ["nprev", -1], ["nnext", 1
 // runs of them: a new run starts in a new place or after 5 real minutes without one. With 🔦 find nothing is hidden:
 // the matches are outlined and ▲ ▼ step through the lines one by one.
 let npcStarts = [];
+// 👥: names by actor id, from the lines each said, thought or was spoken to (an NPC who never did stays unnamed).
+// Ids past 2^53 lose digits in JSON.parse, but the same way in every field, so they still match each other.
+function actorNames() {
+  const m = new Map();
+  for (const { e } of [...rows, ...sideEv]) {
+    if (!/^dialogue|thoughts$/.test(e.type || "")) continue;
+    const d = e.data || {}, by = d.speaker || d.npc_name || d.player_name, to = d.listener || d.target;
+    if (e.originatingActor && typeof by === "string" && !m.has(e.originatingActor)) m.set(e.originatingActor, by);
+    if (e.targetActor && typeof to === "string" && !m.has(e.targetActor)) m.set(e.targetActor, to);
+  }
+  return m;
+}
 function npcFilter() {
   const name = $("npc").value.trim(), on = !!name, find = document.querySelector("[data-toggle=find]").checked;
-  document.body.classList.toggle("npcf", on && !find); // hiding what doesn't match
+  const who = on && document.querySelector("[data-toggle=present]").checked && actorNames();
+  const there = e => who && Array.isArray(e?.actors) ? e.actors.map(a => who.get(a)).join(" | ") : null; // null: no list (a log day), match the text
+  document.body.classList.toggle("npcf", on && !find && !who); // hiding what doesn't match
+  document.body.classList.toggle("dimout", !!who); // 👥: greying it instead, so what they were there for stands out in place
   document.body.classList.toggle("finding", on);
   const re = new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
   npcStarts = [];
   let last = null, lines = 0, cards = 0;
   for (const r of rows) {
     const d = r.e.data || {};
-    const ok = !on || re.test([eventText(r.e), d.speaker, d.npc_name, d.player_name, d.target].join(" | "));
+    const ok = !on || re.test(there(r.e) ?? [eventText(r.e), d.speaker, d.npc_name, d.player_name, d.target].join(" | "));
     r.node.classList.toggle("npcout", !ok);
     r.node.classList.toggle("hit", on && ok);
     if (!on || !ok) continue;
@@ -2212,14 +2228,16 @@ function npcFilter() {
     if (r.node.isConnected && (find || !last || r.e.localTime - last.e.localTime > 300 || cell(r.e) !== cell(last.e))) npcStarts.push(find ? r.node : r.node.closest(".grp") ?? r.node);
     last = r;
   }
-  for (const x of side) {
-    const ok = !on || re.test(x.node.textContent);
+  for (const m of feed.querySelectorAll(".mark")) m.classList.toggle("npcout", on && !re.test(m.textContent));
+  for (const x of side) { // 👥: a memory or diary by its owner, an event by who was there, a picture by its text
+    const own = who ? (x.kind === "mem" || x.kind === "diary" ? x.actor || "" : there(x.e)) : null;
+    const ok = !on || re.test(own ?? x.node.textContent);
     x.node.classList.toggle("npcout", !ok);
     x.node.classList.toggle("hit", on && ok);
+    if (who) x.mark?.classList.toggle("npcout", !ok);
   }
   cards = side.filter(x => x.node.classList.contains("hit") && x.node.offsetParent).length; // not the kinds switched off
   $("nfind").textContent = `${lines} · ${cards}`;
-  for (const m of feed.querySelectorAll(".mark")) m.classList.toggle("npcout", on && !re.test(m.textContent));
   for (const g of feed.querySelectorAll(".grp")) g.classList.toggle("npcout", on && !g.querySelector("[data-i]:not(.npcout)"));
   let band = null, kept = false; // a place band stays while a line after it does
   for (const c of [...feed.children, null]) {
@@ -2230,7 +2248,7 @@ function npcFilter() {
   updatePosition();
 }
 $("npc").addEventListener("input", npcFilter);
-document.querySelector("[data-toggle=find]").addEventListener("change", npcFilter);
+for (const t of ["find", "present"]) document.querySelector(`[data-toggle=${t}]`).addEventListener("change", npcFilter);
 document.addEventListener("keydown", ev => {
   if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.("input, textarea, select, [contenteditable]") || $("shot").open) return;
   ev.preventDefault();
