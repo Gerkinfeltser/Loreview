@@ -328,6 +328,8 @@
   .ppane pre .k { color:#8fb0d6; }                              /* [brackets] */
   .ppane pre .q { color:var(--muted); font-style:italic; }      /* > quote */
   .side .note { color:var(--muted); margin:6px 0; }
+  .batpath { display:flex; gap:4px; margin:6px 0; } /* in game: where loreview.bat is, to copy */
+  .batpath input { flex:1; min-width:0; font:calc(12px * var(--fs)) Consolas,monospace; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:3px 6px; }
   .ppane .toc { flex:1; min-width:0; }
   .ppane .toc select { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 4px; font:calc(12.5px * var(--fs)) Consolas,"Cascadia Mono",monospace; }
   /* 🏷️ the prompt's sections: pick which to show; the button is lit while some are picked */
@@ -415,7 +417,7 @@
 <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
 <symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
 <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
 <symbol id="i-arrow-up-to-line" viewBox="0 0 24 24"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></symbol>
@@ -484,8 +486,41 @@ const HOST = new URLSearchParams(location.search).get("host")
 const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
 document.documentElement.classList.toggle("ingame", /Ultralight\//.test(navigator.userAgent));
 // what a player is told when serve.py isn't answering: they start it with loreview.bat, at the top of the Loreview mod
-const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), then close and reopen Loreview"
+const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), and Loreview picks it up by itself within a few seconds"
   : "start loreview.bat (in the Loreview mod's folder), then open http://localhost:8791/";
+// Where loreview.bat is. serve.py says so while it runs (kept for when it doesn't); before that, the page's own address
+// gives it, which is right in Data (Vortex, by hand) but not under MO2, whose mods folder the game sees as Data.
+const batPath = () => localStorage.getItem("snev.bat")
+  || decodeURIComponent(location.pathname).replace(/^\/(\w:)/, "$1").replace(/\/Magelight\/Loreview\/.*$/, "/loreview.bat").replaceAll("/", "\\");
+// the path, selectable, and 📋 to copy it (Ctrl+C works on the selected box too)
+function batBox() {
+  const box = el("input"), copy = el("button", "tbtn"), known = !!localStorage.getItem("snev.bat");
+  const mark = (e, name) => copy.replaceChildren(icon(e, name)); // line icons unless ☰ Use emoji, like every other button
+  mark("📋", "copy");
+  box.readOnly = true;
+  box.value = batPath();
+  box.title = "loreview.bat: run it (Win+R, paste, Enter); Loreview picks it up by itself";
+  box.onfocus = () => box.select();
+  copy.title = "Copy the path";
+  copy.onclick = () => {
+    box.focus();
+    box.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    navigator.clipboard?.writeText(box.value).then(() => mark("✔️", "check"), () => {});
+    if (ok) mark("✔️", "check");
+    else copy.title = "Press Ctrl+C: the path is selected";
+  };
+  const row = el("div", "batpath"), out = el("div");
+  // the steps in words, not only in the box's tooltip
+  out.append(row, el("div", "note", "To start it: 📋 copy the path, press Win+R, paste it (Ctrl+V), press Enter. Loreview picks it up by itself within a few seconds."));
+  row.append(box, copy);
+  // a guess from the page's own address: right in Data, but under MO2 that's the game's view of the mod, not a real folder
+  if (!known) out.append(el("div", "note", "That's where it is if the mod is in Skyrim's Data folder. With MO2 it's in the Loreview mod's own folder "
+    + "(right-click Loreview in MO2: Open in Explorer). Open Loreview once while loreview.bat runs and this shows that path."));
+  iconize(out);
+  return out;
+}
 const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}` : u;
 const POLL_COUNT = 50, POLL_MS = 1500; // recent-events never returns more than 50, so it's only for updates
 
@@ -541,7 +576,7 @@ $("host").textContent = HOST;
 // Toggles, remembered across reloads.
 // Emoji → icon in the sprite above. The code keeps writing emoji: iconize() swaps each one it finds in text for an icon,
 // keeping the emoji beside it (hidden) for ☰ Use emoji, on the page at start and on anything added later.
-const EMOJI_ICON = { "🔍": "search", "🔦": "flashlight", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
+const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
 const EMOJI_RE = new RegExp(`(?:${Object.keys(EMOJI_ICON).join("|")})\uFE0F?`, "gu");
 const SVG_NS = "http://www.w3.org/2000/svg";
 function icon(e, name = EMOJI_ICON[e.replace("\uFE0F", "")]) { // name: another icon for the same emoji (the prompt's \uD83E\uDDFE)
@@ -2639,7 +2674,7 @@ function renderSide() {
   side = foldUndone(inView);
   mb.append(...side.map(x => x.node));
   placeMarks();
-  if (!side.length) mb.append(el("div", "note", LOCAL ? "No memories or events yet. Background knowledge entries aren't shown." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`));
+  if (!side.length) mb.append(el("div", "note", LOCAL ? "No memories or events yet. Background knowledge entries aren't shown." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`), ...!LOCAL && SERVE ? [batBox()] : []);
   const atEnd = innerHeight + scrollY >= document.body.scrollHeight - 80;
   layout(); // the chat may have just narrowed, making the page taller
   if (atEnd) scrollTo(0, document.body.scrollHeight);
@@ -2661,7 +2696,7 @@ $("shot").addEventListener("click", ev => { if (ev.target === ev.currentTarget |
 function reset() {
   feed.replaceChildren();
   fallback = null; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = [];
-  $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`));
+  $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`), ...!LOCAL && SERVE ? [batBox()] : []);
   layout();
 }
 
@@ -2902,12 +2937,11 @@ async function fillHistory() {
   return list;
 }
 // ☰ "🎮 In game": the key that opens the Magelight view, from the manifest the game sees, and how to change it
-// In game with loreview.bat not running, the page reads the key from its own mod's manifest (views/viewer/ → ../../), if Magelight lets it.
-const ingameKey = () => fetch("../../manifest.json").then(r => r.json())
-  .then(f => ({ hotkey: f.views?.viewer?.hotkey || null, manifest: "Magelight/Loreview/manifest.json in the Loreview mod" }))
-  .catch(() => ({ unknown: true }));
+// In game with loreview.bat not running, only that is said: Magelight's Content Security Policy refuses the page its own
+// manifest (a file: fetch, which its devMode shows as a JS error over the game).
 MODLISTS.then(() => fetch(local("/local/hotkey"))).then(r => r.json())
-  .catch(e => { if (SERVE) return ingameKey(); throw e; }).then(m => {
+  .catch(e => { if (SERVE) return { unknown: true }; throw e; }).then(m => {
+  if (m.bat && SERVE) localStorage.setItem("snev.bat", m.bat); // in game: where it is, for when it isn't running
   if (m.unknown) {
     $("mlight").textContent = "🎮 In game: start loreview.bat to see the key";
     $("mlight").title = `loreview.bat reads the in-game view's settings, as well as history, memories and pictures: ${NO_BAT}.`;
@@ -2939,7 +2973,7 @@ MODLISTS.then(async mls => {
 }).catch(() => {
   if (LOCAL) return;
   // opened from disk, or in game with serve.py not running: say where the older playthroughs are instead of hiding the option
-  $("ptwrap").replaceChildren(...SERVE ? ["⚠️ History needs loreview.bat: start it, then reopen Loreview"]
+  $("ptwrap").replaceChildren(...SERVE ? ["⚠️ History needs loreview.bat: start it, and this view reloads by itself"]
     : ["⚠️ History needs loreview.bat: start it, then open ", Object.assign(el("a", null, "localhost:8791"), { href: "http://localhost:8791/" })]);
   $("ptwrap").title = `Older playthroughs and days, memories, diaries and pictures are read from SkyrimNet's files by loreview.bat: ${NO_BAT}.`;
   $("ptwrap").hidden = false;
@@ -2987,7 +3021,8 @@ $("golive")?.addEventListener("click", ev => { // the word History: back to live
 });
 $("ml")?.addEventListener("change", async ev => {
   ML = ev.target.value;
-  const list = await fillHistory();
+  const list = await fillHistory().catch(() => null);
+  if (!list) return; // serve.py gone (loreview.bat stopped): in game the page reloads to say so
   archive = ML === LIVE_ML ? "" : list[0]?.db || ""; // the newest playthrough of a modlist that isn't running
   $("pt").value = archive;
   saveView(); $("shot").close(); start();
@@ -3023,6 +3058,17 @@ function parseConfig(text) {
 async function loadConfig() {
   let cfg = {};
   if (SERVE) await MODLISTS.catch(() => {}); // in game: LOCAL once serve.py answers, before start() reads it
+  // In game, follow loreview.bat: look every 3 s and reload when it starts (F7 only hides and shows the view, so
+  // reopening it would never look again) or stops (two misses in a row: the page then says how to start it again,
+  // instead of its history, memories and pictures failing).
+  if (SERVE) {
+    let missed = 0;
+    setInterval(() => fetch(local("/local/modlists")).then(r => {
+      if (!r.ok) throw new Error(r.status);
+      missed = 0;
+      if (!LOCAL) location.reload();
+    }).catch(() => { if (LOCAL && ++missed >= 2) location.reload(); }), 3000);
+  }
   try { cfg = parseConfig(await (await fetch(local("config.yaml"), { cache: "no-store" })).text()); } catch {} // opened from disk: defaults
   for (const v of Array.isArray(cfg.hide) ? cfg.hide : []) {
     try { hide.push(new RegExp(v, "i")); } catch { console.warn("config.yaml: bad hide pattern", v); }

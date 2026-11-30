@@ -64,6 +64,8 @@ def allow_origin(origin, agent):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # installed: the mod, with SKSE/Plugins/Loreview/ (this) and Magelight/Loreview/
 # the default settings: config.default.yaml in the mod (so your config.yaml beside it, in Data, is never the mod's), config.yaml in a copy of the repository
+# loreview.bat: the in-game page remembers where it is, to show it while it isn't running (MO2 hides that from the game)
+BAT = next((p for p in (os.path.join(ROOT, "loreview.bat"), os.path.join(HERE, "loreview.bat")) if os.path.isfile(p)), None)
 DEFAULT_CONFIG = next((p for p in (os.path.join(HERE, n) for n in ("config.default.yaml", "config.yaml")) if os.path.isfile(p)), os.path.join(HERE, "config.yaml"))
 MANIFEST = os.path.join("Magelight", "Loreview", "manifest.json")
 SHIPPED = ("serve.py", "index.html", "config.yaml", "loreview.bat", "README.md", "CHANGELOG.md", "LICENSE")
@@ -774,7 +776,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                "/local/omnisight": lambda: omnisight(sn(), arg("db"), arg("day")),
                "/local/diary": lambda: diary(sn(), arg("db"), arg("day")),
                "/local/saves": lambda: saves(sn(), arg("db"), arg("day")),
-               "/local/hotkey": lambda: ingame_hotkey()}.get(u.path)
+               "/local/hotkey": lambda: {**ingame_hotkey(), "bat": BAT}}.get(u.path)
         if not api:
             return super().do_GET()
         try:
@@ -981,7 +983,8 @@ if __name__ == "__main__":
             assert code == 200 and acao is None, (route, code, acao)
             assert get(route, **{"Origin": "null", "User-Agent": game})[:2] == (200, "null"), route
             assert get(route, **{"Origin": "null", "User-Agent": site})[1] is None, route  # a website's sandboxed frame
-        assert "hotkey" in json.loads(get("/local/hotkey")[2])
+        hk = json.loads(get("/local/hotkey")[2])
+        assert "hotkey" in hk and hk["bat"] and os.path.isfile(hk["bat"]) and hk["bat"].endswith("loreview.bat"), hk
         # the two that serve files: by name only, nothing outside their folder
         ml = "ml=" + quote(live_ml())
         pic = next((x["image"] for x in shots if x["image"]), None)
@@ -994,6 +997,19 @@ if __name__ == "__main__":
             if ok:
                 code, acao, body = get(route + quote(ok), **{"Origin": "null", "User-Agent": game})
                 assert code == 200 and acao == "null" and body[1:4] == b"PNG", (route, code, acao)
+        # every other route: the same guards, real answers, and bad names refused
+        db, day = quote(p[0]["db"]), conversation_days(SN)[0]["day"]
+        for route in (f"/local/playthroughs?{ml}", f"/local/events?{ml}&db={db}", f"/local/requests?{ml}", f"/local/conversation-days?{ml}",
+                      f"/local/conversation?{ml}&day={day}", *(f"/local/{k}?{ml}&db=live" for k in ("memories", "omnisight", "diary", "saves"))):
+            assert get(route, "evil.example")[0] == 403, route
+            assert get(route, **{"Origin": "null", "User-Agent": game})[:2] == (200, "null"), route
+            assert get(route, **{"Origin": "null", "User-Agent": site})[1] is None, route
+        for bad in ("/local/events?db=../x.db", "/local/events?db=", "/local/conversation?day=../x", "/local/memories?db=../x.db",
+                    "/local/diary?day=..%5Cx", "/local/saves?db=C:x.db", "/local/playthroughs?ml=nope", "/local/events?ml=..%5Cx&db=live"):
+            assert get(bad)[0] == 400, bad
+        if not LAN:
+            assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes
+        assert get("/sn/nope")[0] == 404  # and only the read-only ones it lists
         srv.shutdown()
         print(f"saves: {len(sv)} you made in {len(save_dirs(SN))} folders, {len(tagged)} tagged by SkyrimNet, {len(live)} in the newest playthrough")
         print(f"omnisight: {len(shots)} screenshots in the 40 newest playthroughs, {sum(bool(x['image']) for x in shots)} with their own image on disk, {sum(bool(x['retaken']) for x in shots)} retaken later")
@@ -1005,11 +1021,31 @@ if __name__ == "__main__":
         import shutil
         os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
         shutil.copyfile(DEFAULT_CONFIG, CONFIG)
-    print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})\nClose this window to stop it.")
+    print(f"Loreview: {url}  (modlists: {', '.join(MODLISTS)}; playing: {live_ml()})")
     print(f"Your settings: {CONFIG or DEFAULT_CONFIG}")
     if LAN:
         print(f"lan: yes in config.yaml: other devices can open http://<this PC's IP>:{PORT}/ (LAN or Tailscale address)")
     if "--no-browser" not in sys.argv:
         import webbrowser
         webbrowser.open(url)
-    server.serve_forever()
+    try:
+        import msvcrt  # Windows: any key in this window stops it
+    except ImportError:
+        msvcrt = None
+    if not (msvcrt and sys.stdin.isatty()):  # elsewhere, or started without a console: until it's stopped
+        print("Ctrl+C or closing this window stops it.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        sys.exit(0)
+    print("Keep this window open while you play: Loreview reads SkyrimNet's files through it.\n"
+          "Press any key here to stop it (or close the window).", flush=True)
+    import threading
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        msvcrt.getch()
+    except KeyboardInterrupt:
+        pass
+    server.shutdown()
+    print("Loreview stopped: the page shows only the live game until you start loreview.bat again.", flush=True)
