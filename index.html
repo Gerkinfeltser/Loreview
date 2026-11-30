@@ -81,7 +81,7 @@
   .mark { display:flex; align-items:center; gap:7px; margin:3px 40px 3px 10px; /* ends in line with the NPCs' boxes (.grp margin) */ font-size:calc(12px * var(--fs)); color:var(--muted); cursor:pointer; white-space:nowrap; }
   .mark::after { content:""; flex:1; border-top:1px dashed currentColor; opacity:.45; }
   .mark::before { content:""; order:9; margin-left:-7px; border-left:6px solid currentColor; border-block:4px solid transparent; opacity:.6; } /* ▸ after the line, pointing at the card's column */
-  .mark:hover { color:var(--fg); }
+  .mark:hover { color:var(--fg); } .mark { user-select:none; } /* double click opens, not selects */
   .mark.nocard::before, .mark.linked::before { display:none; } /* its card hidden in the column, or a connector carrying on: no ▸ */
   .mark.linked::after { visibility:hidden; } /* the connector draws the whole line, from the text on: one dash pattern, no seam */
   .mark.off, body.hide-mark-mem .mark.mem, body.hide-mark-diary .mark.diary, body.hide-mark-omni .mark.omni, body.hide-mark-save .mark.save, body.hide-mark-scene .mark.scene { display:none; }
@@ -268,7 +268,9 @@
   body:not(.hide-compact) .memcard.diary .md { max-height:3.4em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 45%, transparent); }
   .memcard .md { margin:4px 0; font-size:calc(13.5px * var(--fs)); line-height:1.45; }
   .memcard .md h1, .memcard .md h2, .memcard .md h3 { font-size:calc(14px * var(--fs)); margin:6px 0 2px; }
-  .memcard.diary .md, .memcard.omni .txt { cursor:zoom-in; }
+  .memcard.diary .md, .memcard.omni .txt, .memcard.bio .txt { cursor:zoom-in; }
+  .biodiff { white-space:pre-wrap; margin:0 0 .7em; } .biodiff ins { text-decoration:none; background:hsl(140 45% 22%); border-radius:2px; } .biodiff del { color:var(--muted); background:hsl(0 40% 20%); border-radius:2px; } /* 🪪 popup: what the update added and took out */
+  .bionote { font-style:italic; color:var(--muted); padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--line); } /* 🪪 popup: what the model said it changed, above the new bio */
   #shot .pmain > .md { max-width:760px; margin:8px 4px; font-size:calc(14px * var(--fs)); line-height:1.55; }
   .memcard .md p, .pmain > .md p { margin:0 0 .8em; } /* diary paragraphs: a clear gap between them */
   .memcard .md p:last-child, .pmain > .md p:last-child { margin-bottom:0; }
@@ -418,7 +420,7 @@
 <symbol id="i-notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
 <symbol id="i-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
-<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-flashlight" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></symbol><symbol id="i-id-card" viewBox="0 0 24 24"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
 <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
 <symbol id="i-arrow-up-to-line" viewBox="0 0 24 24"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></symbol>
@@ -574,13 +576,13 @@ const evKind = (t, g) => (g?.prefix ? t.slice(g.prefix.length).replace(/^_/, "")
 // Loading an older save makes SkyrimNet delete the events after it, leaving a gap in the event ids: cuts holds each gap's
 // [from, to] real time, so things kept elsewhere (👁️ scenes, from the request log) from the undone play can be left out.
 let cuts = [], lastEv = null;
-let omni = [], diaries = [], saves = [], scenes = [], liveScenes = []; // OmniSight screenshots and diary entries, anchored like memories
+let omni = [], diaries = [], saves = [], scenes = [], liveScenes = [], bios = []; // OmniSight screenshots and diary entries, anchored like memories
 $("host").textContent = HOST;
 
 // Toggles, remembered across reloads.
 // Emoji → icon in the sprite above. The code keeps writing emoji: iconize() swaps each one it finds in text for an icon,
 // keeping the emoji beside it (hidden) for ☰ Use emoji, on the page at start and on anything added later.
-const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "👥": "users", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
+const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "👥": "users", "🪪": "id-card", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
 const EMOJI_RE = new RegExp(`(?:${Object.keys(EMOJI_ICON).join("|")})\uFE0F?`, "gu");
 const SVG_NS = "http://www.w3.org/2000/svg";
 function icon(e, name = EMOJI_ICON[e.replace("\uFE0F", "")]) { // name: another icon for the same emoji (the prompt's \uD83E\uDDFE)
@@ -728,7 +730,7 @@ const unwrap = s => s.trim().replace(/^\*([^*]+)\*$/, "$1");
 // Same label as the dashboard's Events tab: the raw type with underscores as spaces.
 const badge = type => el("span", "type", (type || "event").replace(/_/g, " "));
 
-const NO_BADGE = /^(dialogue|npc_thoughts$|player_thoughts$|gamemaster_dialogue$|direct_narration$|persistent_generic$)/;
+const NO_BADGE = /^(dialogue|npc_thoughts$|player_thoughts$|gamemaster_dialogue$|direct_narration$|persistent_generic$|diary_entry_created$)/; // the diary line: its 📔 says it, as on the 📌 markers beside it
 // Shown in the chat as a narration line behind an icon, without a tag.
 const ICON = { book_read: "📖", book_read_manual: "📖", book_reading_stopped: "📖", sleep_start: "💤", sleep_stop: "💤" };
 // Actions NPCs (or you) carried out, by kind: a line behind the kind's icon, each kind switched in the 🤝 menu.
@@ -871,11 +873,7 @@ function renderBody(e) {
     const m = el("div", "mark diary", "📔 "), nm = el("span", "nm", d.actor || "?");
     nm.style.color = nameColor(d.actor);
     m.append(nm, " diary written");
-    m.addEventListener("click", () => { // the prompt popup opens too (the diary request)
-      const i = rows.findIndex(r => r.e === e), mine = diaries.filter(x => x.actor === d.actor);
-      const x = mine.sort((a, b) => Math.abs(a.at - i) - Math.abs(b.at - i))[0];
-      if (x?.node?.offsetParent) flashCard(x); else x?.popup?.(); // its card, or with the column hidden, the entry itself
-    });
+    m.addEventListener("dblclick", () => { const x = diaryOf(rows.findIndex(r => r.e === e)); if (x?.popup) openMark(x); }); // a click: openPrompt()
     return m;
   }
   if (type === "gamemaster_dialogue" || type.includes("narration") || type === "persistent_generic") {
@@ -1333,7 +1331,9 @@ addEventListener("scroll", () => {
 // The request log has no event id, so a line is matched to the request whose reply contains its text.
 // It only holds requests since the game was launched (SkyrimNet keeps it in memory).
 const dbody = $("dbody");
-const diaryText = t => String(t || "").replace(/^[^#\n]{1,40}:\s*(?=#)/, ""); // "Diary Entry: ## Title" -> "## Title"
+// Some models wrap a whole diary entry in ```markdown, often never closed: unwrapped, so it reads as markdown, not code
+const unfence = t => String(t || "").replace(/^([^#\n`]{1,40}:\s*)?```[a-z]*[ \t]*\n/i, "$1").replace(/\n```\s*$/, "");
+const diaryText = t => unfence(String(t || "").replace(/^[^#\n`]{1,40}:\s*(?=#|```)/, "")); // "Diary Entry: ## Title" -> "## Title"
 const flat = s => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
 const noBlocks = s => (s || "").replace(/<(\w+)[^>]*>[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " "); // drop <internal_thought>…</internal_thought>
 const noTags = s => (s || "").replace(/<[^>]+>/g, " ");
@@ -1662,6 +1662,7 @@ function promptHits(reqs, text, t) {
 // memory (up to 15 s) that names someone the memory names, closest first.
 const PLOT_TAG = "narrative_engine_plot";
 function planHits(reqs, x, t) {
+  if (x?.kind === "bio") return reqs.filter(r => r.request_id === x.req); // 🪪: the request it was read from
   if (x?.e) return intelHits(reqs, x, t);
   if (!(x?.tags || []).includes(PLOT_TAG)) return [];
   const names = [...new Set((x.content || "").match(/\b[A-Z][a-z']{3,}\b/g) || [])].map(n => n.toLowerCase());
@@ -1726,8 +1727,8 @@ async function markActions() {
   }
   markContext(reqs);
   countActs();
-  const sc = sceneList(reqs); // 👁️ cards: the vision requests from this view's stretch of time
-  if (sc.length !== scenes.length) { scenes = sc; renderSide(); markInputs(); } // new cards: their 🧾 judged again
+  const sc = sceneList(reqs), bi = bioList(reqs); // 👁️ and 🪪 cards: the vision and bio requests from this view's stretch of time
+  if (sc.length !== scenes.length || bi.length !== bios.length) { scenes = sc; bios = bi; renderSide(); markInputs(); } // new cards: their 🧾 judged again
 }
 // Notes under an NPC's reply from the prompt that wrote it, once per reply, after its last line (as 🎯):
 // "🧠 recalled 2 memories" when it had recalled memories (a "…Potentially Relevant Memories" section), and
@@ -1830,7 +1831,6 @@ async function grabScene() { // live only: called after each poll
 }
 // The vision requests in the log, as scene cards (plus the ones caught live and not in the log yet).
 function sceneList(reqs) {
-  const byTime = t => { let at = 0; for (let i = 0; i < rows.length && (rows[i].e.localTime || 0) <= t; i++) at = i; return at; };
   const out = [], seen = new Set();
   for (const r of reqs) {
     if (r.use_case !== "vision" || !(r.request_payload || "").includes(SCENE_ASK) || !r.response_payload) continue;
@@ -1838,7 +1838,7 @@ function sceneList(reqs) {
     if (seen.has(k)) continue;
     seen.add(k);
     const time = +r.response_timestamp_unix / 1000, place = /- Location:\s*(?:Scene:\s*)?(.+)/.exec(ask)?.[1] || "", when = /- Time:\s*(.+)/.exec(ask)?.[1] || "";
-    out.push({ kind: "scene", description: r.response_payload.trim(), time, name: place.trim(), gameTimeStr: when.trim(), at: byTime(time) });
+    out.push({ kind: "scene", description: r.response_payload.trim(), time, name: place.trim(), gameTimeStr: when.trim(), at: rowAt(time) });
   }
   if (!rows.length) return [];
   const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 120; // this view's stretch of time
@@ -1880,6 +1880,88 @@ function sceneCard(x) {
   cardClick(card, x);
   return card;
 }
+// 🪪 Dynamic bio updates: SkyrimNet rewrites an NPC's bio file in place and records no event, so each update is read from
+// its CharacterProfileGeneration request: the NPC (its "- Name:"), the old bio (its "Original Bio Content") and, in the
+// reply, the new bio and what changed. Only while the prompt logs exist. Replies often hold raw line breaks inside their
+// JSON strings, so the two fields are read one by one.
+const BIO_ASK = "CharacterProfileGeneration";
+const bioField = (s, k) => {
+  const m = new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(s);
+  if (!m) return "";
+  try { return JSON.parse(`"${m[1].replace(/[\u0000-\u001f]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))}"`); } catch { return m[1]; }
+};
+// A bio's blocks ({% block name %}…{% endblock %}; some models answer with a JSON object of them instead), each without
+// the stray "%" small models leave before {% endblock %}, so an unchanged block compares equal
+function bioBlocks(t) {
+  const tidy = v => String(v ?? "").replace(/\s*%+\s*$/, "").trim();
+  const m = new Map([...String(t || "").matchAll(/{%\s*block\s+(\w+)\s*%}([\s\S]*?){%\s*endblock\s*%}/g)].map(m => [m[1], tidy(m[2])]));
+  return m.size ? m : new Map([...String(t || "").matchAll(/"(\w+)"\s*:\s*"/g)].map(([, k]) => [k, tidy(bioField(t, k))]));
+}
+const sameText = (a, b) => String(a).replace(/\s+/g, " ") === String(b).replace(/\s+/g, " ");
+// Word by word, old to new: kept words plain, new ones <ins>, removed ones <del> (a longest common subsequence of words).
+// ponytail: O(words²) per block; a block past ~500 words each side is shown new, unmarked.
+function wordDiff(a, b) {
+  const A = a.match(/\S+\s*/g) || [], B = b.match(/\S+\s*/g) || [], n = A.length, m = B.length, out = el("div", "biodiff");
+  if (n * m > 250000) return out.append(b), out;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1)), w = t => t.trim();
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = w(A[i]) === w(B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const runs = [], put = (tag, t) => runs.at(-1)?.[0] === tag ? runs.at(-1)[1] += t : runs.push([tag, t]);
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && w(A[i]) === w(B[j])) { put("", B[j]); i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) put("ins", B[j++]);
+    else put("del", A[i++]);
+  }
+  out.append(...runs.map(([tag, t]) => tag ? el(tag, null, t) : document.createTextNode(t)));
+  return out;
+}
+// The popup's bio: each block under its name, a changed one marked word by word, an added one tagged, dropped ones last, struck
+function bioBody(x) {
+  if (!x.now.size) return md(x.bio);
+  const out = el("div", "md"), whole = (tag, t) => { const d = el("div", "biodiff"); d.append(el(tag, null, t)); return d; };
+  const head = (k, tag) => { const h = el("h3", null, k.replace(/_/g, " ")); if (tag) h.append(" ", el("span", "type", tag)); return h; };
+  for (const [k, v] of x.now) out.append(head(k, x.changed.includes(k) ? "changed" : x.added.includes(k) && "added"),
+    x.changed.includes(k) ? wordDiff(x.old.get(k), v) : x.added.includes(k) ? whole("ins", v) : md(v));
+  for (const k of x.dropped) out.append(head(k, "dropped"), whole("del", x.old.get(k)));
+  return out;
+}
+function bioList(reqs) {
+  const out = [], seen = new Set();
+  for (const r of reqs) {
+    if (r.use_case !== BIO_ASK || !r.response_payload || seen.has(r.request_id)) continue;
+    seen.add(r.request_id);
+    const ask = promptSections(r).map(s => s.text).join("\n"), bio = bioField(r.response_payload, "updated_content");
+    if (!bio) continue;
+    const old = bioBlocks(/Original Bio Content\s*```\s*([\s\S]*?)```/.exec(ask)?.[1]), now = bioBlocks(bio);
+    const time = +r.response_timestamp_unix / 1000;
+    out.push({ kind: "bio", req: r.request_id, actor: (/- Name:\s*(.+)/.exec(ask)?.[1] || "").trim(), time, at: rowAt(time), bio,
+      summary: bioField(r.response_payload, "changes_summary"), old, now, changed: [...now.keys()].filter(k => old.has(k) && !sameText(old.get(k), now.get(k))), added: !old.size ? [] : [...now.keys()].filter(k => !old.has(k)),
+      dropped: !now.size ? [] : [...old.keys()].filter(k => !now.has(k)) });
+  }
+  if (!rows.length) return [];
+  const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 120; // this view's stretch of time, as 👁️
+  return out.filter(x => x.time >= first - 60 && x.time <= end && !cuts.some(([a, b]) => x.time > a && x.time < b)).sort((a, b) => a.time - b.time);
+}
+function bioCard(x) {
+  const h = nameHue(x.actor), card = el("div", "memcard bio");
+  card.style.background = `hsl(${h} 18% 16%)`;
+  card.style.borderColor = `hsl(${h} 25% 32%)`;
+  const who = el("div", "who"), name = el("b", null, "🪪 " + (x.actor || "?"));
+  name.style.color = nameColor(x.actor);
+  who.append(name, el("span", "kind", "bio"), promptBtn(x));
+  const list = ks => ks.map(k => k.replace(/_/g, " ")).join(", ");
+  const foot = el("div", "foot", [x.changed.length && "changed: " + list(x.changed), x.added.length && "added: " + list(x.added), x.dropped.length && "dropped: " + list(x.dropped)].filter(Boolean).join(" · ") || "nothing changed");
+  foot.append(rtSpan(x.time, "rt", " · ") || "");
+  const text = colourNames(x.summary || "Bio updated.");
+  text.title = "Click to read the whole bio";
+  x.popup = prompt => showShot(x, who, [Object.assign(colourNames(x.summary || "Bio updated."), { className: "txt bionote" }), bioBody(x), foot.cloneNode(true)], prompt); // what it said it changed, then the whole new bio
+  text.addEventListener("click", ev => { if (getSelection().toString()) return; ev.stopPropagation(); x.popup(); });
+  card.append(who, text, foot);
+  cardClick(card, x);
+  return card;
+}
+// The chat line at or before time t (seconds): where a card from the request log goes
+const rowAt = t => { let at = 0; for (let i = 0; i < rows.length && (rows[i].e.localTime || 0) <= t; i++) at = i; return at; };
 // A request's # sections (parsed once per request)
 function promptSections(r) {
   if (r.secs) return r.secs;
@@ -1978,10 +2060,10 @@ async function promptNodes(text, t, x) { // x: the card or line (for a plot memo
   out.hit = hits[0]; // the request shown first (the closest match), for lines that came from the same reply
   out.reqs = reqs;
   if (hits.length) {
-    if (plan) out.push(el("div", "note", x.e ? "IntelEngine wrote this from the story request below (it names both people), so its sentence is in no reply."
+    if (plan && x.kind !== "bio") out.push(el("div", "note", x.e ? "IntelEngine wrote this from the story request below (it names both people), so its sentence is in no reply."
       : "This memory was filled in by Narrative Engine from the plan below, so its sentence is in no reply."));
     hits.slice(0, plan ? 1 : 3).forEach((r, k) => out.push(requestBlock(r, k === 0,
-      plan ? `${x.e ? "story request" : "plan"}, ${(off(r) / 1000).toFixed(1)} s` : hits.length > 1 ? `text match, ${(off(r) / 1000).toFixed(1)} s` : "")));
+      plan ? `${x.kind === "bio" ? "bio request" : x.e ? "story request" : "plan"}, ${(off(r) / 1000).toFixed(1)} s` : hits.length > 1 ? `text match, ${(off(r) / 1000).toFixed(1)} s` : "")));
   } else {
     const why = x?.game ? "The game's own dialogue: no model wrote it. Model calls it set off (reactions, actions) are among the requests around it."
       : noPrompt(reqs, t, x), near = reqs.filter(r => Math.abs(+r.response_timestamp_unix - t) < 20000);
@@ -1996,7 +2078,18 @@ async function promptNodes(text, t, x) { // x: the card or line (for a plot memo
 }
 
 // A chat line's prompt: the popup cards use, with the line on the left (as it reads in the chat) and its prompt beside it.
+// A 📌 marker's or *diary written* line's entry, opened as clicking its card's text does: read first (diaries, bios, OmniSight
+// pictures; their 🧾 adds the prompt), or with its prompt (memories, mod events). Double click; a click opens it only with the column hidden.
+const READ_FIRST = new Set(["diary", "omni", "bio"]);
+const openMark = x => { getSelection().removeAllRanges(); if (READ_FIRST.has(x.kind)) x.popup?.(); else if (x.popup) openCard(x); };
+// A *diary written* line's entry: that NPC's diary card nearest the line
+function diaryOf(i) {
+  const a = rows[i]?.e.data?.actor;
+  return diaries.filter(x => x.actor === a).sort((x, y) => Math.abs(x.at - i) - Math.abs(y.at - i))[0];
+}
 function openPrompt(i) {
+  const dy = rows[i].e.type === "diary_entry_created" && diaryOf(i);
+  if (dy?.popup) return void (dy.node?.offsetParent ? flashCard(dy) : openMark(dy)); // as a 📌 marker: its card, or with that hidden, the entry
   const e = rows[i].e, d = e.data || {}, who = el("div", "who"), name = d.speaker || d.npc_name || d.player_name;
   if (name) { const b = el("b", "nm", name); b.style.color = players.has(name) ? PLAYER_COLOR : nameColor(name); who.append(b); }
   else who.append(badge(e.type));
@@ -2231,7 +2324,7 @@ function npcFilter() {
   }
   for (const m of feed.querySelectorAll(".mark")) m.classList.toggle("npcout", on && !re.test(m.textContent));
   for (const x of side) { // 👥: a memory or diary by its owner, an event by who was there, a picture by its text
-    const own = who ? (x.kind === "mem" || x.kind === "diary" ? x.actor || "" : there(x.e)) : null;
+    const own = who ? (x.kind === "mem" || x.kind === "diary" || x.kind === "bio" ? x.actor || "" : there(x.e)) : null;
     const ok = !on || re.test(own ?? x.node.textContent);
     x.node.classList.toggle("npcout", !ok);
     x.node.classList.toggle("hit", on && ok);
@@ -2357,7 +2450,7 @@ async function loadMemories(g) {
   // event it covers: one written about earlier events would sit above diaries written before it.
   const key = t => String(t || "").trim().slice(0, 80);
   const writtenAt = new Map(rows.flatMap((r, i) => r.e.type === "diary_entry_created" ? [[key(r.e.data?.entry_contents), i]] : []));
-  diaries = dl.map(m => { const d = anchor(m); return { ...d, at: writtenAt.get(key(m.content)) ?? d.at, kind: "diary" }; });
+  diaries = dl.map(m => { const d = anchor(m); return { ...d, content: unfence(m.content), at: writtenAt.get(key(m.content)) ?? d.at, kind: "diary" }; });
   // SkyrimNet also stores each diary entry as a memory ("Diary Entry: ## Title…"): with 📔 loaded, keep only the diary card
   const head = t => flat(diaryText(t)).slice(0, 80), written = new Set(diaries.map(d => head(d.content)));
   mems = mems.filter(m => diaryText(m.content) === m.content || !head(m.content) || !written.has(head(m.content)));
@@ -2494,13 +2587,14 @@ function flashCard(x) {
 function placeMarks() {
   for (const m of feed.querySelectorAll(".mark.sm")) m.remove();
   const head = t => String(t || "").trim().slice(0, 80);
-  const logged = new Set(rows.filter(r => r.e.type === "diary_entry_created").map(r => head(r.e.data?.entry_contents)));
+  const logged = new Set(rows.filter(r => r.e.type === "diary_entry_created").map(r => head(unfence(r.e.data?.entry_contents)))); // as the cards hold it
   const after = new Map(); // top-level chat node -> last marker placed after it, so markers keep the column's order
   for (const x of side) {
     x.mark = null;
     const kind = x.kind; // mem, diary, omni, or a 🧩 group's key (x.e: its event)
     const row = rows[x.at]?.node;
-    if (!row || (kind === "diary" && logged.has(head(x.content)))) continue;
+    if (!row) continue;
+    if (kind === "diary" && logged.has(head(x.content))) { if (row.matches(".mark.diary")) x.mark = row; continue; } // its *diary written* line is its marker
     let top = row;
     while (top.parentElement && top.parentElement !== feed) top = top.parentElement; // after the speaker's box, not inside it
     let m;
@@ -2515,12 +2609,13 @@ function placeMarks() {
       m.append(src, " · " + evKind(x.e.type, g), rtSpan(x.e.localTime, "rt rtl", "") || "");
     } else {
       const who = kind === "omni" || kind === "save" || kind === "scene" ? x.name || (kind === "scene" ? "View" : "") : x.actor;
-      m = el("div", "mark sm " + kind, { mem: "🧠 ", diary: "📔 ", omni: "📷 ", save: "💾 ", scene: "👁️ " }[kind]);
+      m = el("div", "mark sm " + kind, { mem: "🧠 ", diary: "📔 ", omni: "📷 ", save: "💾 ", scene: "👁️ ", bio: "🪪 " }[kind]);
       const nm = el("span", "nm", who || "?");
       nm.style.color = kind === "save" || kind === "scene" || kind === "omni" && x.subject !== "actor" ? "" : players.has(who) ? PLAYER_COLOR : nameColor(who);
-      m.append(nm, { mem: " memory created", diary: " diary written", omni: " captured", save: " saved", scene: " viewed" }[kind], rtSpan(x.time, "rt rtl", "") || "");
+      m.append(nm, { mem: " memory created", diary: " diary written", omni: " captured", save: " saved", scene: " viewed", bio: " bio updated" }[kind], rtSpan(x.time, "rt rtl", "") || "");
     }
-    m.addEventListener("click", ev => { ev.stopPropagation(); if (x.node.offsetParent) flashCard(x); else x.popup?.(); }); // its card, or with that hidden, its popup
+    m.addEventListener("click", ev => { ev.stopPropagation(); if (x.node.offsetParent) flashCard(x); else openMark(x); }); // its card, or with that hidden, the entry
+    m.addEventListener("dblclick", ev => { ev.stopPropagation(); openMark(x); });
     (after.get(top) || top).after(m);
     after.set(top, m);
     x.mark = m; // 🔄️ lines the card up with this, not its line inside the speaker's box
@@ -2588,6 +2683,7 @@ function buildColumnToggles() {
   if (SHOW_DIARY) add("diary", "📔 diaries", "Diary entries NPCs wrote");
   if (SHOW_OMNI) add("omni", "📷 OmniSight pictures", "OmniSight screenshots of people, places and things, with their descriptions");
   if (SHOW_OMNI) add("scene", "👁️ views", "What OmniSight saw just before NPCs spoke (its \"what's visible right now\" descriptions), with the picture when this page kept it: SkyrimNet keeps none of these, so only ones seen while the live view was open have one", false);
+  add("bio", "🪪 bios", "Dynamic bio updates: what changed in an NPC's bio, and the whole new bio. SkyrimNet records no event for these, so they come from the prompt logs, while those last");
   add("save", "💾 saves", "The saves you made (the game's autosaves and quicksaves are left out). Read from the save files: with MO2, each profile's own saves folder", false);
   for (const g of GROUPS) groupToggles(g);
   pinsBuilt = true;
@@ -2625,7 +2721,7 @@ function foldUndone(list) {
   return out.sort((a, b) => a.at - b.at); // stable: each fold after the cards already at that line, its own after it
 }
 // A card kind switched off in 📌's column ticks. The fold shows while any of its kinds does.
-const BUILT_KINDS = ["mem", "diary", "omni", "scene", "save"];
+const BUILT_KINDS = ["mem", "diary", "omni", "scene", "bio", "save"];
 let foldRedraw;
 // A fold's ⏪ marker shows while any kind in it has its 📌 markers on
 const foldMarks = () => { for (const x of side) if (x.kind === "undone" && x.mark) x.mark.classList.toggle("off", x.items.every(i => document.body.classList.contains("hide-mark-" + i.kind))); };
@@ -2670,7 +2766,7 @@ function renderSide() {
     if (m.importance != null) who.append(el("span", null, "★ " + (+m.importance).toFixed(1)));
     who.append(el("span", "kind", (m.memType || "").toLowerCase()), promptBtn(m));
     const text = () => /\n/.test(m.content || "") // a diary written into memory: markdown ("Diary Entry: ## Title\n\n…")
-      ? md(m.content.replace(/^([^#\n]{1,40}):\s*(#+ )/, "$2$1: ")) : colourNames(m.content);
+      ? md(unfence(m.content).replace(/^([^#\n]{1,40}):\s*(#+ )/, "$2$1: ")) : colourNames(m.content);
     const foot = el("div", "foot", m.location || "");
     foot.append(rtSpan(m.time, "rt", m.location ? " · " : "") || "");
     const body = text();
@@ -2691,7 +2787,8 @@ function renderSide() {
   for (const x of diaries) x.node = diaryCard(x);
   for (const x of saves) x.node = saveCard(x);
   for (const x of scenes) x.node = sceneCard(x);
-  const inView = [...mems, ...diaries, ...omni, ...scenes, ...saves, ...sideEv].filter(x => x.at >= drawStart && x.at < drawEnd)
+  for (const x of bios) x.node = bioCard(x);
+  const inView = [...mems, ...diaries, ...omni, ...scenes, ...bios, ...saves, ...sideEv].filter(x => x.at >= drawStart && x.at < drawEnd)
     .sort((a, b) => a.at - b.at || (a.time ?? a.e?.localTime ?? 0) - (b.time ?? b.e?.localTime ?? 0)); // at the same line (after the last one, say), in the order they happened
   side = foldUndone(inView);
   mb.append(...side.map(x => x.node));
@@ -2717,7 +2814,7 @@ $("shot").addEventListener("click", ev => { if (ev.target === ev.currentTarget |
 // ---- Polling ----
 function reset() {
   feed.replaceChildren();
-  fallback = null; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = [];
+  fallback = null; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = []; bios = [];
   $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`), ...!LOCAL && SERVE ? [batBox()] : []);
   layout();
 }

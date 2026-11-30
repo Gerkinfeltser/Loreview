@@ -6,8 +6,11 @@ What changed for someone using the page, newest first. The README describes how 
 
 ### 2026-11-30
 
+- 🪪 Dynamic bio updates in the context column: what the model said it changed, which blocks of the bio really changed, were added or were dropped, and the whole new bio, with a *bio updated* 📌 marker and 🧾 for the request. Read from the prompt logs, as SkyrimNet records no event for them.
+- 📔 A diary entry the model wrapped in ```` ```markdown ```` reads as text, not as one long code block, and its memory copy is left out with the others.
 - 🌐 `lan: tailscale` in config.yaml lets only your Tailscale devices open the page (`lan: yes` lets in your whole home network too), and `lan: 192.168.1.20` only that one address of this PC.
-- 📔 With the context column hidden, clicking a *diary written* line opens the entry (it did nothing).
+- 📔 A *diary written* line has no *diary entry created* tag in front any more, like the 📌 markers beside it.
+- 📌 Double-click a marker to open its entry, as clicking its card's text does; a click still brings the card into view (with the context column hidden, it opens it). A *📔 diary written* line is its diary's marker: it works the same way and gets its card's connector, instead of a popup that found no request, or with the column hidden, nothing.
 
 ### 2026-11-29
 
