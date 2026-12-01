@@ -216,6 +216,8 @@ Not built yet:
 - **Keep the prompt logs:** serve.py keeps its own compressed copy of each `openrouter_input` log, in this folder, before SkyrimNet deletes it, so older lines keep their prompts.
 - **🧾 for any mod's requests:** a general match from a mod's events to the requests that mod made, like the ones Narrative Engine and IntelEngine already have.
 - **📱 Phone screens:** a layout for a narrow window (opened over `lan`): the context column at full width instead of beside the chat, with 🗂️ switching between the two, and popups that fit. Untested on phones so far; on a tablet it works as on a PC.
+- **🎮 A present-focused in-game view:** an easy mode for Magelight where the chat history swaps for the same prompt view a line opens (what drove the reply just now), with the 🏷️ sections picked for you and still changeable. Suggested by Gon on Discord.
+- **Live through loreview.bat:** with `loreview.bat` running, Live's first load read from SkyrimNet's database in one request instead of 100 events at a time over its API, for a whole long playthrough in the browser.
 
 What changed so far: [CHANGELOG.md](CHANGELOG.md).
 
