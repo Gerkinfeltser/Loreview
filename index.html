@@ -256,6 +256,7 @@
   #sun path { fill:url(#sunfill); fill-opacity:var(--sky); }
   /* Timeline by game time: stretches with no events (sleeping, waiting, fast travel) greyed out. */
   .skip { position:absolute; top:0; bottom:0; z-index:2; background:#16161a99; backdrop-filter:grayscale(1) brightness(.6); }
+  .undrawn { position:absolute; top:0; bottom:0; z-index:2; background:rgb(0 0 0 / .3); backdrop-filter:grayscale(.85) brightness(.55); pointer-events:none; } /* lines not drawn yet: the drawn stretch stands out */
   .npcbar { position:absolute; bottom:0; height:4px; min-width:2px; z-index:2; pointer-events:none; border-radius:2px 2px 0 0; } /* 🔍 runs of matching lines */
   .memtick { position:absolute; top:0; width:3px; height:8px; margin-left:-1px; border-radius:0 0 2px 2px; pointer-events:none; }
   /* 🤏 compact: OmniSight descriptions and diaries cut to a few lines */
@@ -477,6 +478,7 @@
       <div class="step" data-step="fs" title="Text size of the whole page">Text size <button title="Smaller">−</button><span></span><button title="Larger">+</button></div>
       <div class="step" data-step="cw" title="Width of the context column, as a share of the window">Column width <button title="Narrower">−</button><span></span><button title="Wider">+</button></div>
       <div class="step" data-step="sky" title="How strongly the timeline's day and night wave shows (0% hides it)">Sky wave <button title="Fainter">−</button><span></span><button title="Stronger">+</button></div>
+      <div class="step" data-step="livemax" title="How many of the newest events Live loads when it opens (History has the whole playthrough). Fewer open faster, in game above all, where Magelight's browser is slow with many">Live history <button title="Fewer">−</button><span></span><button title="More">+</button></div>
       <div class="sep" id="mlight" hidden></div>
       <label class="sep" id="aboutbtn" title="What this page is, where its data comes from">About 📜 Loreview</label>
     </div>
@@ -546,16 +548,16 @@ function batBox() {
 const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}` : u;
 const POLL_COUNT = 50, POLL_MS = 1500; // recent-events never returns more than 50, so it's only for updates
 
-// The whole current playthrough (in game only its latest LIVE_MAX events, newest first: clipped counts the rest),
+// The whole current playthrough, or with ☰ Live history set, only its latest liveMax events (newest first: clipped counts the rest),
 // in pages of 100 (the most /events?api=list gives at once). Used for the first load.
 let clipped = 0;
 async function fetchAll() {
   const all = [];
   for (let off = 0; ; off += 100) {
-    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${LIVE_MAX < Infinity}`, { cache: "no-store" })).json();
+    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${liveMax < Infinity}`, { cache: "no-store" })).json();
     all.push(...(d.events || []));
     const total = d.pagination?.total ?? 0;
-    if (all.length >= LIVE_MAX) { clipped = Math.max(0, total - all.length); return all; }
+    if (all.length >= liveMax) { clipped = Math.max(0, total - all.length); return all; }
     if (!d.events?.length || all.length >= total) return all;
   }
 }
@@ -568,7 +570,6 @@ const players = new Set(); // player names seen in player lines, so "To <player>
 // Long playthroughs: only rows[drawStart .. drawEnd) are drawn (see drawWindow); the rest are undrawn placeholders.
 // In game (Magelight's Ultralight, much slower to lay out than a browser, and every Magelight view waits on it) far fewer.
 const WINDOW = SERVE ? 300 : 2000, CHUNK = WINDOW, MAX_DRAWN = SERVE ? 1000 : 5000;
-const LIVE_MAX = SERVE ? WINDOW : Infinity; // in game Live loads only the latest lines: the whole playthrough is in History
 let drawStart = 0, drawEnd = Infinity;
 let stay = null; // the current cell's divider: when it started (real time) and its duration span
 let sideEv = [], side = []; // IntelEngine/political events for the right column; side = every card there, in chat order
@@ -1018,6 +1019,21 @@ function renderScrubber() {
   }
   npcBars();
   markCut();
+  drawnBand();
+}
+// The drawn lines on the timeline: a long playthrough draws only some (WINDOW at first, more as you scroll), so the
+// stretches not drawn are dimmed. A click there still draws them, as anywhere on the timeline.
+function drawnBand() {
+  for (const b of scrub.querySelectorAll(".undrawn")) b.remove();
+  if (!tlEdge.length) return;
+  const end = Math.min(drawEnd, rows.length);
+  for (const [a, b] of [[0, drawStart], [end, rows.length]]) {
+    if (b <= a) continue;
+    const d = el("div", "undrawn");
+    d.style.left = tlEdge[a] * 100 + "%";
+    d.style.width = (tlEdge[b] - tlEdge[a]) * 100 + "%";
+    scrub.append(d);
+  }
 }
 // 🔍 on the timeline: a bar under each run of matching lines, in the name's colour (with 👥, where that NPC was present)
 function npcBars() {
@@ -1337,6 +1353,22 @@ function stepper(key, min, max, def, after, step = 0.1) {
 stepper("fs", 0.7, 1.6, 1, () => { layout(); updatePosition(); });
 stepper("sky", 0, 1, 0.7);
 stepper("cw", 0.25, 0.6, 0.4, () => { layout(); updatePosition(); }, 0.05);
+// ☰ Live history: how many of the newest events Live loads. 300 in game (Magelight's browser), all elsewhere; each browser
+// keeps its own. Changed while Live shows, Live loads again.
+const LIVE_STEPS = [100, 300, 1000, 3000, Infinity], LIVE_DEF = SERVE ? 300 : Infinity;
+let liveMax = LIVE_STEPS.includes(+localStorage["snev.livemax"]) ? +localStorage["snev.livemax"] : LIVE_DEF; // saved only when changed, as the others
+{
+  const row = document.querySelector("[data-step=livemax]"), [down, up] = row.querySelectorAll("button"), say = n => n === Infinity ? "all" : n.toLocaleString();
+  row.title += `\n(default: ${say(LIVE_DEF)})`;
+  const show = () => { row.querySelector("span").textContent = say(liveMax); };
+  for (const [b, d] of [[down, -1], [up, 1]]) b.addEventListener("click", () => {
+    const next = LIVE_STEPS[Math.min(LIVE_STEPS.length - 1, Math.max(0, LIVE_STEPS.indexOf(liveMax) + d))];
+    if (next === liveMax) return;
+    liveMax = next; localStorage["snev.livemax"] = liveMax; show();
+    if (!archive && !fallback) start(); // Live, loaded again at the new length
+  });
+  show();
+}
 // 📡 waits while you're away from the end of the chat: its button shows that (dashed and faded) until you're back
 const atEndNow = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 80;
 const markFollow = () => document.body.classList.toggle("follow-paused", !atEndNow());
@@ -2551,7 +2583,7 @@ async function loadMemories(g) {
   if (!Array.isArray(list) || !rows.length) list = []; // nothing to anchor to yet
   if (!Array.isArray(shots) || !rows.length) shots = [];
   if (!Array.isArray(dl) || !rows.length) dl = [];
-  if (clipped) { // Live in game: only cards from the loaded stretch, not every older one piled on its first line
+  if (clipped) { // Live loaded short (☰ Live history): only cards from the loaded stretch, not every older one piled on its first line
     const from = rows[0].e.localTime || 0, recent = a => a.filter(x => (x.time || 0) >= from);
     [list, shots, dl, sv] = [recent(list), recent(shots), recent(dl), Array.isArray(sv) ? recent(sv) : sv];
   }
@@ -2960,7 +2992,7 @@ function moreMark(dir, n) {
 }
 // What sits above the first drawn line: earlier lines to draw, or in game, a word on the ones Live didn't load
 const topMark = start => start > 0 ? [moreMark(-1, start)] : clipped ? [el("div", "endmark",
-  `${clipped.toLocaleString()} earlier events aren't loaded in game: ${LOCAL ? "pick this playthrough in History" : "start loreview.bat and pick it in History"} to read them`)] : [];
+  `${clipped.toLocaleString()} earlier events aren't loaded (☰ Live history): ${LOCAL ? "pick this playthrough in History" : "start loreview.bat and pick it in History"} to read them`)] : [];
 function drawWindow(start, end, keep = topIndex()) {
   start = Math.max(0, Math.round(start));
   end = end >= rows.length ? Infinity : Math.round(end);
@@ -2974,7 +3006,7 @@ function drawWindow(start, end, keep = topIndex()) {
   countLines();
   if ($("npc").value.trim()) npcFilter();
   if (off != null && rows[keep].node.isConnected) scrollBy(0, rows[keep].node.getBoundingClientRect().top - off);
-  markCut();
+  markCut(); drawnBand();
   loadMemories(gen); // the cards, 📌 markers and notes under replies for the lines now drawn
   updatePosition();
 }
@@ -2995,7 +3027,7 @@ function more(dir) {
     [lastLocation, stay] = saved;
     const top = feed.firstElementChild; // the "earlier lines" mark
     top.after(...tmp.children);
-    if (s > 0) top.replaceWith(moreMark(-1, s)); else top.remove();
+    top.replaceWith(...topMark(s)); // at the first loaded line: the note on what Live didn't load, if anything
     drawStart = s;
     const end = drawEnd === Infinity ? rows.length : drawEnd;
     if (end - drawStart > MAX_DRAWN) { // let go of the bottom
@@ -3024,7 +3056,7 @@ function more(dir) {
       feed.prepend(moreMark(-1, first));
     }
   } else return;
-  markCut();
+  markCut(); drawnBand();
   countLines();
   if ($("npc").value.trim()) npcFilter();
   if (off != null && rows[keep].node.isConnected) scrollBy(0, rows[keep].node.getBoundingClientRect().top - off);

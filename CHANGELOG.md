@@ -4,6 +4,8 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- ☰ Live history sets how many of the newest events Live loads: 300 in game, all in your browser, at first.
+- 📜 The timeline greys what isn't drawn in a long playthrough, so the slice you're reading stands out.
 - 👁️ A view's popup shows its picture again when the page kept one (it showed nothing, laid out for a picture).
 - 👁️ Views from play a reloaded save took back no longer gather after the chat's last line.
 - ◢ Every popup can be resized, a memory on its own too; with and without the prompt shown, each keeps its own size.
