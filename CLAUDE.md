@@ -38,3 +38,17 @@ Two files do everything:
 - Security boundary in `serve.py`: binds 127.0.0.1 unless `lan: yes`; `host_ok()` rejects other Host headers (DNS rebinding); `allow_origin()` sends `Access-Control-Allow-Origin` only to the in-game page: origin `null` (or `file:`) and an `Ultralight/` User-Agent, which a website can't send without a CORS preflight this server never allows; `/local/shot` only serves names matching `SHOT_NAME`; `db=`/`ml=` values are validated against known files and names. Keep these when adding routes, and add the route to the end-to-end loop in `--check` (a real server on a free port: bad Host 403, CORS only for the in-game pair).
 - No dependencies on either side: stdlib Python, plain browser JS.
 - Commit subjects are short and user-facing, often led by the emoji of the feature they touch (🔄️, 📜, 🤏…). When behaviour changes, update the matching README section and add a line under `## Unreleased` in `CHANGELOG.md` in the same commit (newest first, no dates; a release renames `Unreleased` to its version, `## v0.1.0 alpha`). Ideas not built yet go in the README's Backlog section; remove one when it ships.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `Gerkinfeltser/Loreview` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, created only when needed. See `docs/agents/domain.md`.
