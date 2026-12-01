@@ -163,7 +163,7 @@
   #about a { color:inherit; } #about code { font-size:.92em; color:var(--muted); }
   #shot img { display:block; max-width:100%; max-height:64vh; margin:6px auto; border-radius:6px; cursor:zoom-out; }
   #shot .who { display:flex; gap:10px; align-items:baseline; font-size:calc(13px * var(--fs)); color:var(--muted); }
-  #shot .txt { font-size:calc(14.5px * var(--fs)); line-height:1.45; max-width:110ch; margin:8px auto 0; }
+  #shot .txt { font-size:calc(14.5px * var(--fs)); line-height:1.45; max-width:110ch; margin:8px 0 0; } /* under its header, also when the popup is wider (◢, ⛶) */
   #shot .foot { font-size:calc(12px * var(--fs)); color:var(--muted); margin-top:6px; }
   #shot .who .x, #shot .who .picon { margin-left:auto; } /* 🧾, then × (a chat line: × alone) */
   #shot .who .picon + .x { margin-left:0; }
@@ -307,13 +307,14 @@
   .pcut > div:first-child::before { content:""; position:absolute; left:-14px; width:11px; top:calc(-1 * var(--reach, 100000px)); bottom:0; /* up to main's top, which clips it: --reach is set to the real distance (reachCut), since a far-off top blurs the stripes */ pointer-events:none; }
   .pcut .picon { cursor:default; }
   .pcutbar { position:absolute; left:0; top:-5px; height:4px; z-index:2; --a:#444; --b:#111; } /* hover: why; a click jumps there like the timeline */
-  /* ◢ the popup's resize corner (with its prompt shown); .sized: a size you dragged it to, the panes fill it */
+  /* ◢ the popup's resize corner; .sized: a size you dragged it to, the panes fill it */
   #shot .grip { position:absolute; right:0; bottom:0; width:16px; height:16px; cursor:nwse-resize; touch-action:none;
                 background:linear-gradient(135deg, transparent 50%, rgb(255 255 255 / .2) 50%); border-bottom-right-radius:9px; }
-  #shot:not(.withprompt) .grip, #shot.full .grip { display:none; }
+  #shot.full .grip { display:none; }
   /* ⛶ the whole window (remembered for the next popup); ⛶ again: back to its size */
   #shot[open].full { box-sizing:border-box; width:100vw !important; height:100vh !important; max-width:none !important; max-height:none !important; margin:0; inset:0; border-radius:0; }
   #shot.full .pmain, #shot.full.withprompt .ppane { max-height:calc(100vh - 30px); }
+  #shot.full:not(.withprompt) .pmain { max-width:1100px; margin:6vh auto 0; } /* alone: header, text and footer as one column, not the text centred between them */
   #shot.full.withprompt.stacked .pmain { max-height:40vh; }
   #shot.sized .ppane, #shot.sized:not(.stacked) .pmain { max-height:none; }
   /* 👁️ what OmniSight saw: its picture when the page kept one, else a note */
@@ -545,13 +546,17 @@ function batBox() {
 const local = u => SERVE ? `${SERVE}/${u.replace(/^\//, "")}` : u;
 const POLL_COUNT = 50, POLL_MS = 1500; // recent-events never returns more than 50, so it's only for updates
 
-// The whole current playthrough, in pages of 100 (the most /events?api=list gives at once). Used for the first load.
+// The whole current playthrough (in game only its latest LIVE_MAX events, newest first: clipped counts the rest),
+// in pages of 100 (the most /events?api=list gives at once). Used for the first load.
+let clipped = 0;
 async function fetchAll() {
   const all = [];
   for (let off = 0; ; off += 100) {
-    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=false`, { cache: "no-store" })).json();
+    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${LIVE_MAX < Infinity}`, { cache: "no-store" })).json();
     all.push(...(d.events || []));
-    if (!d.events?.length || all.length >= (d.pagination?.total ?? 0)) return all;
+    const total = d.pagination?.total ?? 0;
+    if (all.length >= LIVE_MAX) { clipped = Math.max(0, total - all.length); return all; }
+    if (!d.events?.length || all.length >= total) return all;
   }
 }
 
@@ -561,7 +566,9 @@ let rows = [], seen = new Set(), maxId = -1, lastLocation = null, segs = [], mem
 const PLAYER_COLOR = "hsl(212 60% 72%)"; // a lighter version of the player's bubble blue
 const players = new Set(); // player names seen in player lines, so "To <player>" gets the player's blue
 // Long playthroughs: only rows[drawStart .. drawEnd) are drawn (see drawWindow); the rest are undrawn placeholders.
-const WINDOW = 2000, CHUNK = 2000, MAX_DRAWN = 5000;
+// In game (Magelight's Ultralight, much slower to lay out than a browser, and every Magelight view waits on it) far fewer.
+const WINDOW = SERVE ? 300 : 2000, CHUNK = WINDOW, MAX_DRAWN = SERVE ? 1000 : 5000;
+const LIVE_MAX = SERVE ? WINDOW : Infinity; // in game Live loads only the latest lines: the whole playthrough is in History
 let drawStart = 0, drawEnd = Infinity;
 let stay = null; // the current cell's divider: when it started (real time) and its duration span
 let sideEv = [], side = []; // IntelEngine/political events for the right column; side = every card there, in chat order
@@ -709,10 +716,11 @@ const activeGap = sec => sec > 0 && sec < 20 * 60 ? sec : 0;
 const meta = e => [e.gameTimeStr, archive.startsWith("conv:") ? "" : `(${place(e).replace(/, Hold:.*$/, "").replace(/, Outdoors$/, "")})`].filter(Boolean).join(" · ");
 // The header's time line; with ☰ Show real-world time on, also when it happened at your desk ("11/25/2026 8:34am").
 // The conversation log's times are real already, so it gets none.
+const RT_DAY = new Intl.DateTimeFormat(), RT_TIME = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" }); // made once: toLocale*String makes one per call, slow over thousands of lines
 function rtSpan(sec, cls = "rt", sep = " · ") { // null without a time, and in the conversation log
   if (!sec || archive.startsWith("conv:")) return null;
   const d = new Date(sec * 1000);
-  return el("span", cls, sep + d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "").toLowerCase());
+  return el("span", cls, sep + RT_DAY.format(d) + " " + RT_TIME.format(d).replace(/\s/g, "").toLowerCase());
 }
 // ☰ Short game dates: "12:40 AM, Morndas, 18th of Last Seed, 4E 201" → "8/18/201 12:40 AM, Mor." (anything else stays as it is).
 // gameTime() puts both forms in the page and CSS shows one, so the toggle needs no redraw; plain text asks shortDates().
@@ -1512,12 +1520,16 @@ function requestBlock(r, open, why) {
 // puts the short text above its prompt (memories); "line" stacks too and drops the 🧾, the prompt being always shown (chat
 // lines). The prompt starts hidden, unless `prompt` asks for it.
 let fillPrompt = null; // fills the open popup's prompt column (again when "source" changes)
-// ◢ The lower-right corner resizes the popup while its prompt shows; the next one opens at that size. Double-click: the usual size.
-let popSize = JSON.parse(localStorage["snev.popsize"] || "null"), popFull = localStorage["snev.popfull"] === "1";
+// ◢ The lower-right corner resizes the popup; the next one opens at that size. Two sizes, so neither undoes the other: with
+// the prompt beside it, and without (or no prompt found). Double-click: the usual size.
+const SIZE_KEY = { prompt: "snev.popsize", text: "snev.popsize.text" };
+const popSizes = Object.fromEntries(Object.entries(SIZE_KEY).map(([k, key]) => [k, JSON.parse(localStorage[key] || "null")]));
+let popFull = localStorage["snev.popfull"] === "1";
+const sizeKind = d => d.classList.contains("withprompt") && !d.classList.contains("nohit") ? "prompt" : "text";
 function sizePopup(d = $("shot")) {
-  const on = !!popSize && d.classList.contains("withprompt") && !focusOnce && !d.classList.contains("nohit"); // a 🧠's memories alone, or no prompt found: as small as they are
+  const size = popSizes[sizeKind(d)], on = !!size && !focusOnce; // a 🧠's memories alone: as small as they are
   d.classList.toggle("sized", on);
-  Object.assign(d.style, on ? { boxSizing: "border-box", width: popSize.w + "px", height: popSize.h + "px", maxWidth: "none", maxHeight: "none" }
+  Object.assign(d.style, on ? { boxSizing: "border-box", width: size.w + "px", height: size.h + "px", maxWidth: "none", maxHeight: "none" }
     : { boxSizing: "", width: "", height: "", maxWidth: "", maxHeight: "" });
 }
 const grip = el("div", "grip");
@@ -1527,16 +1539,16 @@ grip.title = "Drag to resize (the next popup opens at this size). Double-click: 
 const [P_DOWN, P_MOVE, P_UP] = "PointerEvent" in window ? ["pointerdown", "pointermove", "pointerup"] : ["mousedown", "mousemove", "mouseup"];
 grip.addEventListener(P_DOWN, ev => {
   ev.preventDefault();
-  const d = $("shot"), r = d.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+  const d = $("shot"), r = d.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY, k = sizeKind(d);
   const move = e => { // the popup stays centred, so it grows by twice the drag to keep its corner under the pointer
-    popSize = { w: Math.round(Math.min(innerWidth - 8, Math.max(420, r.width + 2 * (e.clientX - x0)))),
+    popSizes[k] = { w: Math.round(Math.min(innerWidth - 8, Math.max(420, r.width + 2 * (e.clientX - x0)))),
                 h: Math.round(Math.min(innerHeight - 8, Math.max(240, r.height + 2 * (e.clientY - y0)))) };
     sizePopup(d);
   };
   addEventListener(P_MOVE, move);
-  addEventListener(P_UP, () => { removeEventListener(P_MOVE, move); if (popSize) localStorage["snev.popsize"] = JSON.stringify(popSize); }, { once: true });
+  addEventListener(P_UP, () => { removeEventListener(P_MOVE, move); if (popSizes[k]) localStorage[SIZE_KEY[k]] = JSON.stringify(popSizes[k]); }, { once: true });
 });
-grip.addEventListener("dblclick", () => { popSize = null; localStorage.removeItem("snev.popsize"); sizePopup(); });
+grip.addEventListener("dblclick", () => { const k = sizeKind($("shot")); popSizes[k] = null; localStorage.removeItem(SIZE_KEY[k]); sizePopup(); });
 grip.addEventListener("click", ev => ev.stopPropagation()); // not the popup's click-outside close
 function showShot(x, who, body, prompt, extra, layout = "") { // extra: a node to add after the prompt (a line's event JSON)
   const stacked = !!layout;
@@ -1874,7 +1886,9 @@ function sceneList(reqs) {
     out.push({ kind: "scene", description: r.response_payload.trim(), time, name: place.trim(), gameTimeStr: when.trim(), at: rowAt(time) });
   }
   if (!rows.length) return [];
-  const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 120; // this view's stretch of time
+  // This view's stretch of time. A view is taken as the player presses an input key, before the line it goes with: one more
+  // than a few seconds after the last line is from play a loaded save took back (or, live, its line is on its way and brings it).
+  const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 10;
   const undone = x => cuts.some(([a, b]) => x.time > a && x.time < b); // seen in play a loaded save took back
   return [...out.filter(x => x.time >= first - 60 && x.time <= end), ...liveScenes.filter(x => !seen.has(sceneKey(x.description)))].filter(x => !undone(x)).sort((a, b) => a.time - b.time);
 }
@@ -1899,7 +1913,11 @@ function sceneWho(x) {
 }
 // The popup: the picture (when kept) and the description, with the vision request that wrote it beside them (with no picture, below them).
 function sceneItem(x) {
-  x.popup = async prompt => showShot(x, sceneWho(x), [scenePicture(x), md(x.description)], prompt, null, await sceneShot(x.description) ? "" : "stack");
+  x.popup = async prompt => { // the picture in a holder: scenePicture swaps its note for the <img> in place, which needs a parent by then
+    const pic = el("div");
+    pic.append(scenePicture(x));
+    showShot(x, sceneWho(x), [pic, md(x.description)], prompt, null, await sceneShot(x.description) ? "" : "stack");
+  };
   return x;
 }
 function sceneCard(x) {
@@ -1972,7 +1990,7 @@ function bioList(reqs) {
       dropped: !now.size ? [] : [...old.keys()].filter(k => !now.has(k)) });
   }
   if (!rows.length) return [];
-  const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 120; // this view's stretch of time, as 👁️
+  const first = rows[0].e.localTime || 0, end = (rows.at(-1).e.localTime || 0) + 120; // this view's stretch of time (a bio is written after its lines)
   return out.filter(x => x.time >= first - 60 && x.time <= end && !cuts.some(([a, b]) => x.time > a && x.time < b)).sort((a, b) => a.time - b.time);
 }
 function bioCard(x) {
@@ -2533,6 +2551,10 @@ async function loadMemories(g) {
   if (!Array.isArray(list) || !rows.length) list = []; // nothing to anchor to yet
   if (!Array.isArray(shots) || !rows.length) shots = [];
   if (!Array.isArray(dl) || !rows.length) dl = [];
+  if (clipped) { // Live in game: only cards from the loaded stretch, not every older one piled on its first line
+    const from = rows[0].e.localTime || 0, recent = a => a.filter(x => (x.time || 0) >= from);
+    [list, shots, dl, sv] = [recent(list), recent(shots), recent(dl), Array.isArray(sv) ? recent(sv) : sv];
+  }
   const byTime = t => { let at = 0; for (let i = 0; i < rows.length && (rows[i].e.localTime || 0) <= t; i++) at = i; return at; };
   omni = shots.map(x => ({ ...x, subject: x.kind, kind: "omni", at: byTime(x.time) })); // subject: actor, location…
   saves = Array.isArray(sv) && rows.length ? sv.map(x => ({ ...x, kind: "save", at: byTime(x.time) })) : [];
@@ -2912,7 +2934,7 @@ $("shot").addEventListener("click", ev => { if (ev.target === ev.currentTarget &
 // ---- Polling ----
 function reset() {
   feed.replaceChildren();
-  fallback = null; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = []; bios = []; npcRuns = []; actorDb = new Map();
+  fallback = null; clipped = 0; rows = []; seen = new Set(); maxId = -1; cuts = []; lastEv = null; lastLocation = null; drawStart = 0; drawEnd = Infinity; mems = []; sideEv = []; side = []; omni = []; diaries = []; saves = []; scenes = []; liveScenes = []; bios = []; npcRuns = []; actorDb = new Map();
   $("mbody").replaceChildren(el("div", "note", LOCAL ? "No memories yet." : `Memories, diaries and pictures need loreview.bat running: ${NO_BAT}.`), ...!LOCAL && SERVE ? [batBox()] : []);
   layout();
 }
@@ -2936,6 +2958,9 @@ function moreMark(dir, n) {
   m.addEventListener("click", () => more(dir));
   return m;
 }
+// What sits above the first drawn line: earlier lines to draw, or in game, a word on the ones Live didn't load
+const topMark = start => start > 0 ? [moreMark(-1, start)] : clipped ? [el("div", "endmark",
+  `${clipped.toLocaleString()} earlier events aren't loaded in game: ${LOCAL ? "pick this playthrough in History" : "start loreview.bat and pick it in History"} to read them`)] : [];
 function drawWindow(start, end, keep = topIndex()) {
   start = Math.max(0, Math.round(start));
   end = end >= rows.length ? Infinity : Math.round(end);
@@ -2943,7 +2968,7 @@ function drawWindow(start, end, keep = topIndex()) {
   drawStart = start; drawEnd = end;
   rows = []; lastLocation = null;
   feed.replaceChildren();
-  if (start > 0) feed.append(moreMark(-1, start));
+  feed.append(...topMark(start));
   all.forEach((r, i) => i < start || i >= end ? rows.push({ e: r.e, node: el("div") }) : add(r.e, i));
   feed.append(end === Infinity ? endMark : moreMark(1, rows.length - end));
   countLines();
@@ -3021,7 +3046,7 @@ function ingest(events) {
   if (first) { // a long playthrough: draw only its latest WINDOW lines (more as you scroll back)
     const n = fresh.filter(e => !hide.some(r => r.test(eventText(e))) && !sideKind(e.type || "")).length;
     drawStart = Math.max(0, n - WINDOW);
-    if (drawStart) feed.append(moreMark(-1, drawStart));
+    feed.append(...topMark(drawStart));
   }
   // 📡 follows only while you're at the end: scrolled up to read, you stay put until you come back down (or press 🔚)
   const atEnd = atEndNow();

@@ -2,6 +2,14 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
+## Unreleased
+
+- 👁️ A view's popup shows its picture again when the page kept one (it showed nothing, laid out for a picture).
+- 👁️ Views from play a reloaded save took back no longer gather after the chat's last line.
+- ◢ Every popup can be resized, a memory on its own too; with and without the prompt shown, each keeps its own size.
+- ⛶ A popup filling the window keeps its text in one column under its header, instead of centred and indented.
+- 🎮 In game, Live opens quickly: it loads only the latest 300 events (a note at the top says how many earlier ones History has), and the page draws 300 lines at a time there instead of 2,000, so long playthroughs hold up Magelight far less. Dates are formatted faster everywhere.
+
 ## v0.3.0
 
 - 🏷️ 0.3.0 in ℹ️ About.
