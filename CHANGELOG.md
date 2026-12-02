@@ -2,16 +2,26 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
-## Unreleased
+## v0.3.5
 
-- 🏷️ 0.3.5-rc1 in ℹ️ About.
-- ☰ Live history sets how many of the newest events Live loads: 300 in game, all in your browser, at first.
-- 📜 The timeline greys what isn't drawn in a long playthrough, so the slice you're reading stands out.
-- 👁️ A view's popup shows its picture again when the page kept one (it showed nothing, laid out for a picture).
-- 👁️ Views from play a reloaded save took back no longer gather after the chat's last line.
-- ◢ Every popup can be resized, a memory on its own too; with and without the prompt shown, each keeps its own size.
+Pre-release. Install `Loreview-0.3.5.zip` as a mod (MO2: drag it in; Vortex: its Mods page) and start `loreview.bat` from the mod's folder. In game with [Magelight UI](https://github.com/Severause/MagelightUI) 1.9.0 or newer, F7 opens it over the game. Needs Python 3. See the [README](https://github.com/Gerkinfeltser/Loreview#readme). Updating from 0.3.0: install it over the old one (MO2: *Replace*); your settings stay where they are.
+
+### Highlights
+
+- 🎮 **Faster in game:** Live opens with the newest 300 events instead of the whole playthrough, and the page draws 300 lines at a time there, so Magelight no longer waits on it for long.
+- ☰ **Live history:** choose how many of the newest events Live loads: 100, 300, 1,000, 3,000 or all (300 in game and all in your browser at first). A note above the first line says how many earlier ones there are; History has the whole playthrough.
+
+### New
+
+- **Timeline:** in a long playthrough, the part that isn't drawn is greyed, so the slice you're reading stands out.
+- **Popups:** every popup can be resized from its ◢ corner, a memory on its own too. Popups with and without the prompt shown each remember their own size.
+- **Everywhere:** long playthroughs open a little faster (dates are formatted once, not for every line).
+
+### Fixed
+
+- 👁️ A view's popup shows its picture again when the page kept one.
+- 👁️ Views from play that a reloaded save took back no longer pile up after the chat's last line.
 - ⛶ A popup filling the window keeps its text in one column under its header, instead of centred and indented.
-- 🎮 In game, Live opens quickly: it loads only the latest 300 events (a note at the top says how many earlier ones History has), and the page draws 300 lines at a time there instead of 2,000, so long playthroughs hold up Magelight far less. Dates are formatted faster everywhere.
 
 ## v0.3.0
 
