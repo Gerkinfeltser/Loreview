@@ -2,6 +2,10 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
+## Unreleased
+
+- 📡 Live updates again on PCs where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`): the page tries both addresses, and in game it reads the live feed through loreview.bat. Before, Live said "no game running" and only caught up when you switched views.
+
 ## v0.3.5
 
 Pre-release. Install `Loreview-0.3.5.zip` as a mod (MO2: drag it in; Vortex: its Mods page) and start `loreview.bat` from the mod's folder. In game with [Magelight UI](https://github.com/Severause/MagelightUI) 1.9.0 or newer, F7 opens it over the game. Needs Python 3. See the [README](https://github.com/Gerkinfeltser/Loreview#readme). Updating from 0.3.0: install it over the old one (MO2: *Replace*); your settings stay where they are.

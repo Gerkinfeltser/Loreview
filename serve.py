@@ -30,7 +30,7 @@ from urllib.request import urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8791
-SN_API = "http://127.0.0.1:8080"  # SkyrimNet's own server, reached through /sn by pages opened from other devices
+SN_API = "http://localhost:8080"  # SkyrimNet's own server, reached through /sn by pages opened from other devices; localhost: IPv4 or IPv6, whichever it listens on
 # the read-only calls the page makes there, (path, api): the feed, the request log, and OmniSight's current scene and its picture
 SN_CALLS = {("/events", "list"), ("/logs", "requests"), ("/", "recent-events"), ("/omnisight", "list"), ("/omnisight", "image")}
 
@@ -793,9 +793,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
-        if u.path.startswith("/sn/"):  # SkyrimNet's read-only calls the page makes, for a page on another device
-            path, api = u.path[3:], q.get("api", [""])[0]
-            if not LAN or (path, api) not in SN_CALLS:
+        if u.path.startswith("/sn/"):  # SkyrimNet's read-only calls the page makes, for a page on another device or in game
+            path, api = u.path[3:], q.get("api", [""])[0]  # in game: Magelight's browser may not reach SkyrimNet on IPv6 (::1) itself
+            if not (LAN or self.cors) or (path, api) not in SN_CALLS:
                 return self.send_error(404)
             try:
                 with urlopen(SN_API + path + "?" + u.query, timeout=10) as r:
@@ -1093,8 +1093,11 @@ if __name__ == "__main__":
                     "/local/diary?day=..%5Cx", "/local/saves?db=C:x.db", "/local/actors?db=../x.db", "/local/playthroughs?ml=nope", "/local/events?ml=..%5Cx&db=live"):
             assert get(bad)[0] == 400, bad
         if not LAN:
-            assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes
+            assert get("/sn/events?api=list")[0] == 404  # SkyrimNet's calls only with lan: yes, or for the in-game page
+            assert get("/sn/events?api=list", **{"Origin": "null", "User-Agent": site})[0] == 404
         assert get("/sn/nope")[0] == 404  # and only the read-only ones it lists
+        assert get("/sn/nope", **{"Origin": "null", "User-Agent": game})[0] == 404
+        assert get("/sn/events?api=list", **{"Origin": "null", "User-Agent": game})[0] in (200, 502)  # 502: the game isn't running
         names = actors(SN, p[0]["db"])  # the DB `has` was read from
         assert ("uuid_mappings" not in has or names) and all(isinstance(i, int) and isinstance(n, str) and n for i, n in names), "uuid_mappings read wrong"
         try:  # the page itself in a headless browser, when Playwright is installed (for working on Loreview; never shipped)
