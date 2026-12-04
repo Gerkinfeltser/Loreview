@@ -30,7 +30,7 @@ from urllib.request import urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8791
-SN_API = "http://127.0.0.1:8080"  # SkyrimNet's own server, reached through /sn by pages opened from other devices
+SN_API = "http://localhost:8080"  # SkyrimNet's own server, reached through /sn by pages opened from other devices; localhost: IPv4 or IPv6, whichever it listens on
 # the read-only calls the page makes there, (path, api): the feed, the request log, and OmniSight's current scene and its picture
 SN_CALLS = {("/events", "list"), ("/logs", "requests"), ("/", "recent-events"), ("/omnisight", "list"), ("/omnisight", "image")}
 
