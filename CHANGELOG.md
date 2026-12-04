@@ -4,7 +4,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
-- 📡 Live updates again on PCs where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`): the page tries both addresses. Before, Live said "no game running" and only caught up when you switched views.
+- 📡 Live updates again on PCs where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`): the page tries both addresses, and in game it reads the live feed through loreview.bat. Before, Live said "no game running" and only caught up when you switched views.
 
 ## v0.3.5
 

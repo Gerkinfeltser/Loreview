@@ -499,17 +499,18 @@
 </dialog>
 <dialog id="shot" title="Esc or a click outside closes"><div class="ppane" id="ppane"><div class="pbar"><details class="menu pick" id="dsect" hidden><summary title="Sections of the prompt: pick which to show">🏷️ <span class="n" id="nsect">0</span></summary><div class="panel" id="sectpanel"></div></details><label class="src" title="Show the exact prompt text instead of rendered markdown"><input type="checkbox" id="dsrc"> source</label><div class="toc" id="dtocw" hidden><select id="dtoc" title="Sections of the open prompt: follows your scrolling, pick one to jump"></select></div></div><div id="dbody"></div></div></dialog>
 <script>
+// In game (a Magelight view, opened from the mod's folder in Magelight's Ultralight browser) the page reads serve.py
+// at 127.0.0.1:8791, which answers that browser only. local() gives the address of a serve.py file or route, here or there.
+const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
 // Reads the same feed as the SkyrimNet dashboard's Home page. ?host=… overrides the server.
 // SkyrimNet listens on IPv4 (127.0.0.1) on some PCs and on IPv6 only (::1) on others: when it doesn't answer, poll()
-// tries the next address (nextHost), unless ?host= or /sn (a page from another device) fixed it.
-const SN_HOSTS = ["http://127.0.0.1:8080", "http://[::1]:8080"];
+// tries the next address (nextHost), unless ?host= or /sn (a page from another device) fixed it. In game, serve.py's /sn
+// comes first: Magelight's browser may not reach ::1, and serve.py (Python) reaches either.
+const SN_HOSTS = [...(SERVE ? [SERVE + "/sn"] : []), "http://127.0.0.1:8080", "http://[::1]:8080"];
 const HOST_FIXED = new URLSearchParams(location.search).get("host")
   || (location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? location.origin + "/sn" : "");
 let HOST = HOST_FIXED || SN_HOSTS[0];
 const nextHost = () => { if (!HOST_FIXED) HOST = SN_HOSTS[(SN_HOSTS.indexOf(HOST) + 1) % SN_HOSTS.length]; };
-// In game (a Magelight view, opened from the mod's folder in Magelight's Ultralight browser) the page reads serve.py
-// at 127.0.0.1:8791, which answers that browser only. local() gives the address of a serve.py file or route, here or there.
-const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
 document.documentElement.classList.toggle("ingame", /Ultralight\//.test(navigator.userAgent));
 // what a player is told when serve.py isn't answering: they start it with loreview.bat, at the top of the Loreview mod
 const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), and Loreview picks it up by itself within a few seconds"

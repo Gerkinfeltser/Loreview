@@ -195,7 +195,7 @@ All paths are inside the picked SkyrimNet folder (for MO2, `overwrite/SKSE/Plugi
 
 | Source | Used for |
 |---|---|
-| SkyrimNet's web API, `http://127.0.0.1:8080` (or `http://[::1]:8080`, on PCs where SkyrimNet listens on IPv6 only) | live events, the request log since launch |
+| SkyrimNet's web API, `http://127.0.0.1:8080` (or `http://[::1]:8080`, on PCs where SkyrimNet listens on IPv6 only; in game, through loreview.bat) | live events, the request log since launch |
 | `data/SkyrimNet-*.db` (opened read-only) | playthroughs: events, memories, diary entries, names, OmniSight records |
 | `logs/conversation_log*.log`, `logs/_archive/` | history by real day |
 | `logs/openrouter_input*.log`, `logs/openrouter_output*.log` | prompts for older lines |
