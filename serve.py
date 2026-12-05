@@ -11,6 +11,7 @@ Reads, never writes (its one file of its own: your config.yaml, see user_config)
   logs/openrouter_output*.log  the model's responses, joined to prompts by request id
   <MO2 instance>/profiles/*/saves/*.ess, Documents/My Games/Skyrim*/Saves/*.ess   the game's saves (their headers only)
 """
+import contextlib
 import errno
 import glob
 import http.server
@@ -334,7 +335,9 @@ def read_each(paths, parse, skip=FileNotFoundError):
 
 
 def ro(path):
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    """Read-only, and closed when its with block ends (a connection's own with only ends a transaction): SkyrimNet can't
+    save while any reader is open, and fails with "database is locked" if one stays open too long."""
+    return contextlib.closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True))
 
 
 def summarize_db(path):
@@ -602,9 +605,10 @@ def from_dbs(sn, read, db="", day=""):
         start = datetime.strptime(day, "%Y-%m-%d").timestamp()
         out = [m for p in glob.glob(os.path.join(sn, "data", "SkyrimNet-*.db")) for m in read(p, start, start + 86400)]
         return sorted(out, key=lambda m: m["time"])
-    if db == "live":  # the database SkyrimNet is writing right now: the most recently changed one
-        pts = playthroughs(sn)
-        db = pts[0]["db"] if pts else ""
+    if db == "live":  # the database SkyrimNet is writing right now: the most recently changed file (not playthroughs(),
+        # which reads every changed database through, and the live one changes with every line said)
+        dbs = [(os.path.getmtime(p), p) for p in glob.glob(os.path.join(sn, "data", "SkyrimNet-*.db")) if os.path.isfile(p)]
+        db = os.path.basename(max(dbs)[1]) if dbs else ""
     if not DB_NAME.match(db or ""):
         raise ValueError("bad db name")
     return read(os.path.join(sn, "data", db))

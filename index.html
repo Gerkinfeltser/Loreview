@@ -3126,7 +3126,19 @@ let archive = "", gen = 0, timer, fallback = null; // fallback: the newest playt
 // ML: the modlist picked in History; LIVE_ML: the one being played (serve.py's pick: written to last). Live always reads LIVE_ML.
 let ML = "", LIVE_ML = "";
 const mlq = () => "ml=" + encodeURIComponent(archive ? ML : LIVE_ML);
-function start() { clearTimeout(timer); reset(); document.body.classList.toggle("history", !!archive); poll(++gen); }
+// Live: the context column's cards come from SkyrimNet's database, which SkyrimNet can't save to while serve.py reads it
+// ("database is locked"). So they're read at most every CARDS_MS, never two reads at once, and once more after the last change.
+const CARDS_MS = 30000;
+let cardsAt = 0, cardsBusy = false, cardsLater = 0;
+function liveCards(g) {
+  clearTimeout(cardsLater);
+  const wait = cardsAt + CARDS_MS - Date.now();
+  if (cardsBusy || wait > 0) { cardsLater = setTimeout(() => g === gen && liveCards(g), Math.max(wait, 1000)); return; }
+  cardsBusy = true;
+  cardsAt = Date.now();
+  loadMemories(g).finally(() => { cardsBusy = false; });
+}
+function start() { clearTimeout(timer); clearTimeout(cardsLater); cardsAt = 0; reset(); document.body.classList.toggle("history", !!archive); poll(++gen); }
 
 async function poll(g) {
   try {
@@ -3148,7 +3160,7 @@ async function poll(g) {
     // Newest id went backwards: another save or playthrough was loaded, so start over.
     // ponytail: misses a switch to a save whose newest id is higher; compare first-event ids if that bites.
     if (events.length && maxId >= 0 && Math.max(...events.map(e => e.id)) < maxId) return start();
-    if (ingest(events)) loadMemories(g);
+    if (ingest(events)) liveCards(g); // the first load at once, then at most every 30 s
     grabScene(); // 👁️ keep SkyrimNet's newest scene picture, which it keeps nowhere
     $("dot").className = "dot ok";
     $("dot").title = "live";
