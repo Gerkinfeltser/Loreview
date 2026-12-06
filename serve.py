@@ -27,13 +27,41 @@ import threading
 import zlib
 from datetime import datetime
 from urllib.parse import parse_qs, quote, urlparse
-from urllib.request import urlopen
+from urllib.request import ProxyHandler, build_opener, urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8791
-SN_API = "http://localhost:8080"  # SkyrimNet's own server, reached through /sn by pages opened from other devices; localhost: IPv4 or IPv6, whichever it listens on
+# SkyrimNet's own server, reached through /sn by the in-game page and pages opened from other devices. It listens on
+# IPv4 on some PCs and on IPv6 only on others, so both are tried (the one that answered first), never through a proxy.
+SN_APIS = ["http://127.0.0.1:8080", "http://[::1]:8080"]
+SN_OPEN = build_opener(ProxyHandler({})).open
+SN_SAID = set()  # what the window has said about reaching SkyrimNet, once each
 # the read-only calls the page makes there, (path, api): the feed, the request log, and OmniSight's current scene and its picture
 SN_CALLS = {("/events", "list"), ("/logs", "requests"), ("/", "recent-events"), ("/omnisight", "list"), ("/omnisight", "image")}
+
+
+def sn_get(path_query):
+    """GET from SkyrimNet: the address that answered last, then the other. Returns (body, content type)."""
+    errs = []
+    for api in list(SN_APIS):
+        try:
+            with SN_OPEN(api + path_query, timeout=10) as r:
+                body, kind = r.read(), r.headers.get("Content-Type", "")
+        except OSError as e:
+            errs.append(f"{api}: {getattr(e, 'reason', e)}")
+            continue
+        if SN_APIS[0] != api:
+            SN_APIS.remove(api)
+            SN_APIS.insert(0, api)
+        sn_say(f"📡 Live feed from SkyrimNet at {api}")
+        return body, kind
+    raise OSError("; ".join(errs))
+
+
+def sn_say(text):
+    if text not in SN_SAID:
+        SN_SAID.add(text)
+        print(f"  {paint(DIM, datetime.now().strftime('%H:%M'))}  {text}", flush=True)
 
 
 def no_cache(path):
@@ -63,6 +91,13 @@ SEEN = set()  # browsers that asked from a page with no origin, each told once i
 
 def allow_origin(origin, agent):
     return origin if (origin == "null" or origin.startswith("file:")) and "Ultralight/" in agent else None
+
+
+def in_game(origin, agent):
+    """A request from the in-game page: Magelight's Ultralight, from its own files. Magelight's browser may send no
+    Origin at all (or a scheme of its own), so this goes by the browser and lets in anything but a web page's origin.
+    It opens /sn (SkyrimNet's read-only calls); the Access-Control-Allow-Origin header still follows allow_origin()."""
+    return "Ultralight/" in agent and not origin.startswith(("http:", "https:"))
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # installed: the mod, with SKSE/Plugins/Loreview/ (this) and Magelight/Loreview/
@@ -786,10 +821,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         q = parse_qs(u.query)
         origin, agent = self.headers.get("Origin", ""), self.headers.get("User-Agent", "")
         self.cors = allow_origin(origin, agent)
-        if origin in ("null", "file://") and agent not in SEEN:  # once per browser: shows in the window what asked
+        self.ingame = in_game(origin, agent)
+        if (self.ingame or origin in ("null", "file://")) and agent not in SEEN:  # once per browser: shows in the window what asked
             SEEN.add(agent)
-            said = "🎮 In-game view connected" if self.cors else paint(WARN, "Not answered: a page opened from disk")
-            print(f"  {paint(DIM, datetime.now().strftime('%H:%M'))}  {said}  {paint(DIM, agent)}", flush=True)
+            said = "🎮 In-game view connected" if self.ingame else paint(WARN, "Not answered: a page opened from disk")
+            print(f"  {paint(DIM, datetime.now().strftime('%H:%M'))}  {said}  {paint(DIM, agent + ' (Origin: ' + (origin or 'none') + ')')}", flush=True)
         if u.path == "/config.yaml":  # yours (beside SkyrimNet's folder) or the default
             body = config_text().encode()
             self.send_response(200)
@@ -799,12 +835,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.wfile.write(body)
         if u.path.startswith("/sn/"):  # SkyrimNet's read-only calls the page makes, for a page on another device or in game
             path, api = u.path[3:], q.get("api", [""])[0]  # in game: Magelight's browser may not reach SkyrimNet on IPv6 (::1) itself
-            if not (LAN or self.cors) or (path, api) not in SN_CALLS:
+            if not (LAN or self.ingame) or (path, api) not in SN_CALLS:
+                sn_say(paint(WARN, f"Refused a live-feed request ({path}?api={api}) from {agent or 'no browser name'} (Origin: {origin or 'none'})"))
                 return self.send_error(404)
             try:
-                with urlopen(SN_API + path + "?" + u.query, timeout=10) as r:
-                    body, kind = r.read(), r.headers.get("Content-Type", "")
-            except OSError:
+                body, kind = sn_get(path + "?" + u.query)
+            except OSError as e:
+                sn_say(paint(WARN, f"SkyrimNet isn't answering the live feed (game closed?): {e}"))
                 return self.send_error(502, "SkyrimNet isn't answering (game closed?)")
             self.send_response(200)
             self.send_header("Content-Type", "image/png" if kind.startswith("image/png") else "application/json; charset=utf-8")
@@ -868,6 +905,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     cors = None  # set per request by do_GET
+    ingame = False
 
     def end_headers(self):
         # path is unset for a malformed request line (send_error)
@@ -995,6 +1033,8 @@ if __name__ == "__main__":
         assert allow_origin("null", ul) == "null" and allow_origin("file://", ul) == "file://"
         assert allow_origin("null", chrome) is None  # a website's sandboxed frame, or this page opened from disk in a browser
         assert allow_origin("https://evil.example", ul) is None and allow_origin("", ul) is None and allow_origin("", chrome) is None
+        assert in_game("", ul) and in_game("null", ul) and in_game("file://", ul)  # Magelight may send no Origin
+        assert not in_game("https://evil.example", ul) and not in_game("http://x", ul) and not in_game("", chrome) and not in_game("null", chrome)
         assert user_config(r"D:\Modlists\ADT\overwrite\SKSE\Plugins\SkyrimNet") == os.path.normpath(r"D:\Modlists\ADT\overwrite\SKSE\Plugins\Loreview\config.yaml")
         assert user_config("E:/Steam/Skyrim/Data/SKSE/Plugins/SkyrimNet/") == os.path.normpath("E:/Steam/Skyrim/Data/SKSE/Plugins/Loreview/config.yaml")
         hk = ingame_hotkey()

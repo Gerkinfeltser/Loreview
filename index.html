@@ -491,7 +491,7 @@
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
 <aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><span class="tbtn" id="mreload" title="Reload the cards now: Live reads them from SkyrimNet's database at most every 30 seconds (more often would make SkyrimNet's saves fail), so a memory or diary just written can take that long to show">🔃</span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.5</span><span class="x" title="Close">×</span></div>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.6-rc2</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/Loreview" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -513,6 +513,15 @@ const HOST_FIXED = new URLSearchParams(location.search).get("host")
   || (location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? location.origin + "/sn" : "");
 let HOST = HOST_FIXED || SN_HOSTS[0];
 const nextHost = () => { if (!HOST_FIXED) HOST = SN_HOSTS[(SN_HOSTS.indexOf(HOST) + 1) % SN_HOSTS.length]; };
+// cache: "no-store" straight to SkyrimNet; not through serve.py, which says no-cache itself, and where a WebKit browser
+// may turn no-store into request headers that need a CORS preflight, which serve.py never allows
+const snOpts = () => (SERVE && HOST.startsWith(SERVE) ? {} : { cache: "no-store" });
+let liveErr = ""; // why the live feed last failed, for the warning's tooltip
+const snJson = async url => { // SkyrimNet's answer, or an error that says what came back instead of JSON
+  const r = await fetch(url, snOpts());
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`.trim());
+  return r.json();
+};
 document.documentElement.classList.toggle("ingame", /Ultralight\//.test(navigator.userAgent));
 // what a player is told when serve.py isn't answering: they start it with loreview.bat, at the top of the Loreview mod
 const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), and Loreview picks it up by itself within a few seconds"
@@ -562,7 +571,7 @@ let clipped = 0;
 async function fetchAll() {
   const all = [];
   for (let off = 0; ; off += 100) {
-    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${liveMax < Infinity}`, { cache: "no-store" })).json();
+    const d = await snJson(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${liveMax < Infinity}`);
     all.push(...(d.events || []));
     const total = d.pagination?.total ?? 0;
     if (all.length >= liveMax) { clipped = Math.max(0, total - all.length); return all; }
@@ -1712,7 +1721,7 @@ function promptBtn(x) {
 let reqLog = null;
 function requestLog(t) {
   if (reqLog && reqLog.key === mlq() && t < reqLog.at) return reqLog;
-  const sources = [fetch(`${HOST}/logs?api=requests&limit=500`, { cache: "no-store" }).then(r => r.json()).then(d => d.requests || [])];
+  const sources = [fetch(`${HOST}/logs?api=requests&limit=500`, snOpts()).then(r => r.json()).then(d => d.requests || [])];
   if (LOCAL) sources.push(fetch(local(`/local/requests?${mlq()}`)).then(r => r.json()));
   const unesc = s => (s || "").replace(/\\n/g, " ").replace(/\\"/g, '"');
   const list = Promise.allSettled(sources).then(got => {
@@ -1889,11 +1898,11 @@ function sceneShot(desc) {
 }
 let lastScene = null;
 async function grabScene() { // live only: called after each poll
-  const list = async () => (await (await fetch(`${HOST}/omnisight?api=list&type=scene&limit=1`, { cache: "no-store" })).json()).screenshots?.[0];
+  const list = async () => (await (await fetch(`${HOST}/omnisight?api=list&type=scene&limit=1`, snOpts())).json()).screenshots?.[0];
   try {
     const s = await list();
     if (!s?.description || s.captureTimestampLocal === lastScene) return;
-    const blob = await (await fetch(`${HOST}/omnisight?api=image&id=0&t=${s.captureTimestampLocal}`, { cache: "no-store" })).blob();
+    const blob = await (await fetch(`${HOST}/omnisight?api=image&id=0&t=${s.captureTimestampLocal}`, snOpts())).blob();
     if ((await list())?.captureTimestampLocal !== s.captureTimestampLocal) return; // a newer one came in between: next poll
     lastScene = s.captureTimestampLocal;
     const db = await SCENE_DB;
@@ -3158,7 +3167,7 @@ async function poll(g) {
       return;
     }
     const events = maxId < 0 ? await fetchAll()
-      : (await (await fetch(`${HOST}/?api=recent-events&count=${POLL_COUNT}`, { cache: "no-store" })).json()).events || [];
+      : (await snJson(`${HOST}/?api=recent-events&count=${POLL_COUNT}`)).events || [];
     if (g !== gen) return;
     if (fallback) return start(); // the game is back: from the newest playthrough to the live feed
     // Newest id went backwards: another save or playthrough was loaded, so start over.
@@ -3168,9 +3177,11 @@ async function poll(g) {
     grabScene(); // 👁️ keep SkyrimNet's newest scene picture, which it keeps nowhere
     $("dot").className = "dot ok";
     $("dot").title = "live";
+    liveErr = "";
     setLiveDown(false);
-  } catch {
+  } catch (e) {
     if (g !== gen) return;
+    liveErr = `${HOST}: ${e?.message || e}`;
     $("dot").className = "dot"; // game closed or server not up yet; keep trying
     $("dot").title = "not connected";
     nextHost(); // the next poll tries SkyrimNet's other address
@@ -3206,7 +3217,7 @@ function setLiveDown(down) {
   $("ptwrap")?.classList.toggle("down", down);
   $("ptwrap")?.classList.toggle("up", !down && !archive && !fallback); // green: the live game, not history
   const w = $("ptwrap");
-  if (w) { w.dataset.tip ??= w.title; w.title = fallback ? `No game running: showing ${LIVE_ML}'s newest playthrough (${fallback.player || "?"}, played until ${new Date(fallback.modified * 1000).toLocaleString()}). The live feed comes back by itself when the game starts.` : w.dataset.tip; }
+  if (w) { w.dataset.tip ??= w.title; w.title = fallback ? `No game running: showing ${LIVE_ML}'s newest playthrough (${fallback.player || "?"}, played until ${new Date(fallback.modified * 1000).toLocaleString()}). The live feed comes back by itself when the game starts.${liveErr ? `\n\nLast try: ${liveErr}` : ""}` : w.dataset.tip; }
   const o = $("pt")?.querySelector("option[value='']");
   if (o) o.textContent = liveText();
 }
