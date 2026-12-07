@@ -151,12 +151,15 @@ def package(out_dir=None):
     version = page_version()
     # Magelight reads a manifest's version as numbers only: 0.2.0, not 0.2.0-rc1
     manifest = {"modId": "Loreview", "name": "Loreview", "version": version.split("-")[0], "minHost": "1.9.0", "network": "loopback",
-                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7", "hotkeyPause": True}}}  # F7 pauses the game
+                "views": {"viewer": {"path": "views/viewer/index.html", "layer": "panel", "fullscreen": True, "hotkey": "F7", "hotkeyPause": True,  # F7 pauses the game
+                                     # Magelight 1.11.0+: a row in its mod list (Page Up), with icon.png (128 px); older hosts log and ignore it
+                                     "launcher": {"title": "Loreview", "icon": "icon.png"}}}}
     out = os.path.join(out_dir or os.path.join(HERE, "dist"), f"Loreview-{version}.zip")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("Magelight/Loreview/manifest.json", json.dumps(manifest, indent=2))
         z.writestr("Magelight/Loreview/views/viewer/index.html", page)
+        z.write(os.path.join(HERE, "icon.png"), "Magelight/Loreview/icon.png")  # the mod list's icon (launcher)
         for name in SHIPPED:
             z.write(os.path.join(HERE, name), PACKED.get(name, "SKSE/Plugins/Loreview/" + name))
     return out

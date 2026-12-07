@@ -4,6 +4,7 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- 🎮 Loreview is listed in Magelight's mod list (Magelight 1.11.0 or newer: its toggle key, Page Up, opens the list), with its own icon, so you can open it there as well as with F7.
 - 🏷️ 0.3.6-rc3
 - 🎮 Live opens faster, in game above all: the chat and cards come first, and the prompt log (tens of MB, for 🧾's greying, 🎯 and the 👁️ cards) a few seconds later, or at once when you open a 🧾. In game, ☰ Live history now starts at 100 events (it was 300). loreview.bat's window says how long each step of the first load took (⏱).
 - 🏷️ 0.3.6-rc2
