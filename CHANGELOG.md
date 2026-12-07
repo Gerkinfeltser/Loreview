@@ -4,6 +4,8 @@ What changed for someone using the page, newest first. The README describes how 
 
 ## Unreleased
 
+- 🏷️ 0.3.6-rc3
+- 🎮 Live opens faster, in game above all: the chat and cards come first, and the prompt log (tens of MB, for 🧾's greying, 🎯 and the 👁️ cards) a few seconds later, or at once when you open a 🧾. In game, ☰ Live history now starts at 100 events (it was 300). loreview.bat's window says how long each step of the first load took (⏱).
 - 🏷️ 0.3.6-rc2
 - 🎮 In game, Live works through loreview.bat even when Magelight's browser sends no Origin: loreview.bat recognised the in-game view only by an Origin it doesn't always send, and refused its live-feed requests. The window now shows what the in-game browser sends, and says when it refuses a request.
 - 🏷️ 0.3.6-rc1

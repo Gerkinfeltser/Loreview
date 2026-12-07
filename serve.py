@@ -64,6 +64,20 @@ def sn_say(text):
         print(f"  {paint(DIM, datetime.now().strftime('%H:%M'))}  {text}", flush=True)
 
 
+def timing(q, ingame):
+    """⏱ The page's first Live load, said once in the window: when its events, lines and cards were in (seconds since it
+    opened), and how long the prompt log took once asked for (a few seconds after the cards). Numbers only."""
+    def sec(k):
+        v = q.get(k, [""])[0]
+        return v if re.fullmatch(r"\d{1,4}(\.\d)?", v) else None
+    steps = [f"{label} {sec(k)}s" for k, label in (("events", "events"), ("drawn", "drawn"), ("cards", "cards"), ("log", "then the prompt log took"))
+             if sec(k) is not None]
+    n = q.get("n", [""])[0]
+    if steps:
+        sn_say(f"⏱ First Live load{' in game' if ingame else ''}: " + " · ".join(steps) + (f" ({n} events)" if re.fullmatch(r"\d{1,7}", n) else ""))
+    return {}
+
+
 def no_cache(path):
     """Every response but a picture makes the browser check for a newer page or config.yaml on each load."""
     return not path.startswith(("/local/shot", "/local/savepic"))  # pictures keep their short cache
@@ -891,7 +905,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                "/local/diary": lambda: diary(sn(), arg("db"), arg("day")),
                "/local/actors": lambda: actors(sn(), arg("db"), arg("day")),
                "/local/saves": lambda: saves(sn(), arg("db"), arg("day")),
-               "/local/hotkey": lambda: {**ingame_hotkey(), "bat": BAT}}.get(u.path)
+               "/local/hotkey": lambda: {**ingame_hotkey(), "bat": BAT},
+               "/local/timing": lambda: timing(q, self.ingame)}.get(u.path)
         if not api:
             return super().do_GET()
         try:
@@ -1106,7 +1121,7 @@ if __name__ == "__main__":
             out = r.status, r.getheader("Access-Control-Allow-Origin"), r.read()
             c.close()
             return out
-        for route in ("/local/hotkey", "/config.yaml", "/local/modlists"):
+        for route in ("/local/hotkey", "/config.yaml", "/local/modlists", "/local/timing?events=0.5&log=x&n=3"):
             assert get(route, "evil.example")[0] == 403, route  # DNS rebinding
             code, acao, body = get(route)
             assert code == 200 and acao is None, (route, code, acao)

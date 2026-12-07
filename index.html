@@ -491,7 +491,7 @@
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
 <aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><span class="tbtn" id="mreload" title="Reload the cards now: Live reads them from SkyrimNet's database at most every 30 seconds (more often would make SkyrimNet's saves fail), so a memory or diary just written can take that long to show">🔃</span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.6-rc2</span><span class="x" title="Close">×</span></div>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.6-rc3</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/Loreview" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -517,6 +517,18 @@ const nextHost = () => { if (!HOST_FIXED) HOST = SN_HOSTS[(SN_HOSTS.indexOf(HOST
 // may turn no-store into request headers that need a CORS preflight, which serve.py never allows
 const snOpts = () => (SERVE && HOST.startsWith(SERVE) ? {} : { cache: "no-store" });
 let liveErr = ""; // why the live feed last failed, for the warning's tooltip
+// ⏱ The first load's steps, in seconds since the page opened, told once to loreview.bat's window (where a player can send
+// a screenshot of it): Live's events fetched, their lines drawn, the first cards in, the prompt log read and marked.
+const laps = {};
+function lap(k) {
+  if (k in laps) return false;
+  laps[k] = (performance.now() / 1000).toFixed(1);
+  if (k === "log" && LOCAL && !archive && laps.events) {
+    const took = (laps.log - (laps.asked ?? laps.log)).toFixed(1); // the log itself, not the wait before it
+    fetch(local(`/local/timing?${new URLSearchParams({ events: laps.events, drawn: laps.drawn ?? "", cards: laps.cards ?? "", log: took, n: rows.length })}`)).catch(() => {});
+  }
+  return true;
+}
 const snJson = async url => { // SkyrimNet's answer, or an error that says what came back instead of JSON
   const r = await fetch(url, snOpts());
   if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`.trim());
@@ -1370,9 +1382,9 @@ function stepper(key, min, max, def, after, step = 0.1) {
 stepper("fs", 0.7, 1.6, 1, () => { layout(); updatePosition(); });
 stepper("sky", 0, 1, 0.7);
 stepper("cw", 0.25, 0.6, 0.4, () => { layout(); updatePosition(); }, 0.05);
-// ☰ Live history: how many of the newest events Live loads. 300 in game (Magelight's browser), all elsewhere; each browser
+// ☰ Live history: how many of the newest events Live loads. 100 in game (Magelight's browser), all elsewhere; each browser
 // keeps its own. Changed while Live shows, Live loads again.
-const LIVE_STEPS = [100, 300, 1000, 3000, Infinity], LIVE_DEF = SERVE ? 300 : Infinity;
+const LIVE_STEPS = [100, 300, 1000, 3000, Infinity], LIVE_DEF = SERVE ? 100 : Infinity;
 let liveMax = LIVE_STEPS.includes(+localStorage["snev.livemax"]) ? +localStorage["snev.livemax"] : LIVE_DEF; // saved only when changed, as the others
 {
   const row = document.querySelector("[data-step=livemax]"), [down, up] = row.querySelectorAll("button"), say = n => n === Infinity ? "all" : n.toLocaleString();
@@ -1719,7 +1731,14 @@ function promptBtn(x) {
 // SkyrimNet's live log (since launch, has token counts) plus, under serve.py, the prompt log files on disk: tens of MB,
 // so fetched once per modlist and again only for something newer than the last fetch (t, in ms). list: null if neither answers.
 let reqLog = null;
+// The prompt log is tens of MB to fetch and index, and a page opening is busy enough without it: what only marks cards and
+// lines (markInputs, markActions) waits for logSoon, LOG_WAIT ms after the first cards are in, or a 🧾 opened before that.
+const LOG_WAIT = SERVE ? 5000 : 1500;
+let logOpen;
+const logSoon = new Promise(r => { logOpen = r; });
+logSoon.then(() => { laps.asked ??= (performance.now() / 1000).toFixed(1); }); // ⏱ the prompt log's time counts from here
 function requestLog(t) {
+  if (t !== -1) logOpen(); // a 🧾 wants it now
   if (reqLog && reqLog.key === mlq() && t < reqLog.at) return reqLog;
   const sources = [fetch(`${HOST}/logs?api=requests&limit=500`, snOpts()).then(r => r.json()).then(d => d.requests || [])];
   if (LOCAL) sources.push(fetch(local(`/local/requests?${mlq()}`)).then(r => r.json()));
@@ -1801,6 +1820,7 @@ function countActs() {
 const ACTION_LINE = /^[ \t]*ACTION:[ \t]*([A-Za-z]+(?:_[A-Za-z]+)*)[ \t]*(?:PARAMS:[ \t]*(\{.*\}))?[ \t]*$/m;
 const NOT_AN_ACTION = /^(None|CategoryName|[a-z]+)$/;
 async function markActions() {
+  await logSoon;
   const log = requestLog(-1), reqs = await log.list;
   if (!reqs || (reqLog && log !== reqLog)) return;
   const lines = rows.filter(r => /^dialogue/.test(r.e.type || "") && !/^dialogue_player/.test(r.e.type) && !GAME_LINE.test(r.e.type) && r.e.localTime);
@@ -2070,8 +2090,10 @@ function promptSections(r) {
   return r.secs = ms.map(m => typeof m.content === "string" ? m.content : (m.content || []).map(c => c?.text || "").join("\n\n")).flatMap(sections);
 }
 async function markInputs() {
+  await logSoon;
   const log = requestLog(-1), reqs = await log.list; // whatever log there is
   if (reqLog && log !== reqLog) return; // a newer fetch will mark them
+  lap("log");
   // ponytail: a numbered leftover (openrouter_input.log.01, from an older SkyrimNet) isn't part of its rotation, so it doesn't move the cut
   const kept = (reqs || []).filter(r => !/\.log\.\d+$/.test(r.source || ""));
   cutT = kept.length ? kept.reduce((a, r) => Math.min(a, +r.request_timestamp_unix), Infinity) : null;
@@ -2624,6 +2646,7 @@ async function loadMemories(g) {
   const head = t => flat(diaryText(t)).slice(0, 80), written = new Set(diaries.map(d => head(d.content)));
   mems = mems.filter(m => diaryText(m.content) === m.content || !head(m.content) || !written.has(head(m.content)));
   renderSide();
+  if (lap("cards")) setTimeout(logOpen, LOG_WAIT); // the first cards are in: the prompt log a little later
   markInputs();
   markActions();
 }
@@ -3166,14 +3189,16 @@ async function poll(g) {
       setLiveDown(false);
       return;
     }
-    const events = maxId < 0 ? await fetchAll()
+    const first = maxId < 0, events = first ? await fetchAll()
       : (await snJson(`${HOST}/?api=recent-events&count=${POLL_COUNT}`)).events || [];
     if (g !== gen) return;
     if (fallback) return start(); // the game is back: from the newest playthrough to the live feed
     // Newest id went backwards: another save or playthrough was loaded, so start over.
     // ponytail: misses a switch to a save whose newest id is higher; compare first-event ids if that bites.
     if (events.length && maxId >= 0 && Math.max(...events.map(e => e.id)) < maxId) return start();
+    if (first) lap("events");
     if (ingest(events)) liveCards(g); // the first load at once, then at most every 30 s
+    if (first) lap("drawn");
     grabScene(); // 👁️ keep SkyrimNet's newest scene picture, which it keeps nowhere
     $("dot").className = "dot ok";
     $("dot").title = "live";
