@@ -73,6 +73,8 @@
   .bsep { align-self:stretch; width:1px; margin:3px 6px; background:var(--line); } /* the chat bar: said | happened */
   .tbtn .n { color:var(--muted); font-size:calc(12px * var(--fs)); }
   body.hide-align .tbtn.step { display:none; } /* ⏫ ⏬ need 🔄️ */
+  body.history #mreload { display:none; } /* 🔃 Live only: History reads its playthrough once, whole */
+  #mreload.busy { opacity:.4; pointer-events:none; }
   [data-i] { scroll-margin-top:96px; } /* below the header and the chat bar */
   .colbar { position:sticky; top:41px; z-index:5; /* over the connectors (#links): its menus too */ display:flex; align-items:center; gap:8px; padding:7px 12px; font-size:calc(12px * var(--fs));
             background:var(--panel); border-bottom:1px solid var(--line); }
@@ -444,7 +446,7 @@
 <symbol id="i-arrow-down-to-line" viewBox="0 0 24 24"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></symbol>
 <symbol id="i-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol>
 <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
-<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
 <symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></symbol>
 <symbol id="i-skull" viewBox="0 0 24 24"><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/></symbol>
@@ -488,8 +490,8 @@
 <main id="feed"></main>
 <nav id="scrub"><div id="cursor"><span id="curtime"></span></div></nav>
 <svg id="links" aria-hidden="true"><defs><marker id="linkhead2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor" opacity=".6"/></marker></defs></svg><svg id="linkflash" aria-hidden="true"><path marker-end="url(#linkhead)"/></svg><svg id="link" aria-hidden="true"><defs><marker id="linkhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L8,4L0,8Z" fill="currentColor"/></marker></defs><path marker-end="url(#linkhead)"/></svg>
-<aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
-<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.5</span><span class="x" title="Close">×</span></div>
+<aside id="mem" class="side"><div class="top"><span class="title" id="mtitle"></span><span class="tbtn" id="mreload" title="Reload the cards now: Live reads them from SkyrimNet's database at most every 30 seconds (more often would make SkyrimNet's saves fail), so a memory or diary just written can take that long to show">🔃</span><label class="tbtn" title="Compact: OmniSight pictures small with a few lines beside them, and the start of each diary (off: whole descriptions and diaries)"><input type="checkbox" data-toggle="compact" hidden>🤏</label><span class="tbtn step" id="mprev" title="Previous card: scroll the chat back to its 📌 marker (with 🔄️ line up on) (before the first one: the top of the chat)">⏫</span><span class="tbtn step" id="mnext" title="Next card: scroll the chat on to its 📌 marker (with 🔄️ line up on) (after the last one: the end of the chat)">⏬</span><label class="tbtn" title="Line up: each card beside the chat line it belongs to, scrolling with the chat"><input type="checkbox" data-toggle="align" hidden>🔄️</label><label class="tbtn" title="Keep scrolling: keep the card for what you're reading in view"><input type="checkbox" data-toggle="memscroll" checked hidden>⤓</label><span class="x" id="mclose" title="Hide this column (bring it back with 🗂️ in the top bar)">×</span></div><div class="body" id="mbody"></div></aside>
+<dialog id="about" title="Esc or a click outside closes"><div class="who"><b>📜 Loreview</b><span class="ver">for SkyrimNet</span><span class="ver">version 0.3.6-rc3</span><span class="x" title="Close">×</span></div>
 <div class="by">by <a href="https://github.com/Gerkinfeltser/Loreview" target="_blank" rel="noopener">Gerkinfeltser</a></div>
 <p>A read-only page for reading what SkyrimNet's NPCs say, think and remember: the chat on the left, their memories, diaries, OmniSight pictures, views, saves and other mods' events in the context column, and the LLM prompt behind any line.</p>
 <p id="aboutmode"></p>
@@ -499,12 +501,39 @@
 </dialog>
 <dialog id="shot" title="Esc or a click outside closes"><div class="ppane" id="ppane"><div class="pbar"><details class="menu pick" id="dsect" hidden><summary title="Sections of the prompt: pick which to show">🏷️ <span class="n" id="nsect">0</span></summary><div class="panel" id="sectpanel"></div></details><label class="src" title="Show the exact prompt text instead of rendered markdown"><input type="checkbox" id="dsrc"> source</label><div class="toc" id="dtocw" hidden><select id="dtoc" title="Sections of the open prompt: follows your scrolling, pick one to jump"></select></div></div><div id="dbody"></div></div></dialog>
 <script>
-// Reads the same feed as the SkyrimNet dashboard's Home page. ?host=… overrides the server.
-const HOST = new URLSearchParams(location.search).get("host")
-  || (location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? location.origin + "/sn" : "http://127.0.0.1:8080");
 // In game (a Magelight view, opened from the mod's folder in Magelight's Ultralight browser) the page reads serve.py
 // at 127.0.0.1:8791, which answers that browser only. local() gives the address of a serve.py file or route, here or there.
 const SERVE = !location.protocol.startsWith("http") && /Ultralight\//.test(navigator.userAgent) ? "http://127.0.0.1:8791" : "";
+// Reads the same feed as the SkyrimNet dashboard's Home page. ?host=… overrides the server.
+// SkyrimNet listens on IPv4 (127.0.0.1) on some PCs and on IPv6 only (::1) on others: when it doesn't answer, poll()
+// tries the next address (nextHost), unless ?host= or /sn (a page from another device) fixed it. In game, serve.py's /sn
+// comes first: Magelight's browser may not reach ::1, and serve.py (Python) reaches either.
+const SN_HOSTS = [...(SERVE ? [SERVE + "/sn"] : []), "http://127.0.0.1:8080", "http://[::1]:8080"];
+const HOST_FIXED = new URLSearchParams(location.search).get("host")
+  || (location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? location.origin + "/sn" : "");
+let HOST = HOST_FIXED || SN_HOSTS[0];
+const nextHost = () => { if (!HOST_FIXED) HOST = SN_HOSTS[(SN_HOSTS.indexOf(HOST) + 1) % SN_HOSTS.length]; };
+// cache: "no-store" straight to SkyrimNet; not through serve.py, which says no-cache itself, and where a WebKit browser
+// may turn no-store into request headers that need a CORS preflight, which serve.py never allows
+const snOpts = () => (SERVE && HOST.startsWith(SERVE) ? {} : { cache: "no-store" });
+let liveErr = ""; // why the live feed last failed, for the warning's tooltip
+// ⏱ The first load's steps, in seconds since the page opened, told once to loreview.bat's window (where a player can send
+// a screenshot of it): Live's events fetched, their lines drawn, the first cards in, the prompt log read and marked.
+const laps = {};
+function lap(k) {
+  if (k in laps) return false;
+  laps[k] = (performance.now() / 1000).toFixed(1);
+  if (k === "log" && LOCAL && !archive && laps.events) {
+    const took = (laps.log - (laps.asked ?? laps.log)).toFixed(1); // the log itself, not the wait before it
+    fetch(local(`/local/timing?${new URLSearchParams({ events: laps.events, drawn: laps.drawn ?? "", cards: laps.cards ?? "", log: took, n: rows.length })}`)).catch(() => {});
+  }
+  return true;
+}
+const snJson = async url => { // SkyrimNet's answer, or an error that says what came back instead of JSON
+  const r = await fetch(url, snOpts());
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`.trim());
+  return r.json();
+};
 document.documentElement.classList.toggle("ingame", /Ultralight\//.test(navigator.userAgent));
 // what a player is told when serve.py isn't answering: they start it with loreview.bat, at the top of the Loreview mod
 const NO_BAT = SERVE ? "start loreview.bat (in the Loreview mod's folder), and Loreview picks it up by itself within a few seconds"
@@ -554,7 +583,7 @@ let clipped = 0;
 async function fetchAll() {
   const all = [];
   for (let off = 0; ; off += 100) {
-    const d = await (await fetch(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${liveMax < Infinity}`, { cache: "no-store" })).json();
+    const d = await snJson(`${HOST}/events?api=list&offset=${off}&limit=100&sortBy=id&sortDesc=${liveMax < Infinity}`);
     all.push(...(d.events || []));
     const total = d.pagination?.total ?? 0;
     if (all.length >= liveMax) { clipped = Math.max(0, total - all.length); return all; }
@@ -605,7 +634,7 @@ $("host").textContent = HOST;
 // Toggles, remembered across reloads.
 // Emoji → icon in the sprite above. The code keeps writing emoji: iconize() swaps each one it finds in text for an icon,
 // keeping the emoji beside it (hidden) for ☰ Use emoji, on the page at start and on anything added later.
-const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "👥": "users", "🪪": "id-card", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
+const EMOJI_ICON = { "📋": "copy", "✔": "check", "🔍": "search", "🔦": "flashlight", "👥": "users", "🪪": "id-card", "🤝": "handshake", "📌": "pin", "🧩": "puzzle", "⏫": "chevrons-up", "⏬": "chevrons-down", "🔄": "refresh-cw", "🔃": "rotate-cw", "🎮": "gamepad-2", "🌓": "sun-moon", "🧾": "receipt", "🤏": "minimize-2", "🎨": "palette", "🗂": "panel-right", "💬": "message-circle", "💭": "cloud", "🧠": "brain", "📔": "notebook-pen", "📷": "camera", "🗣": "messages-square", "📖": "book-open", "💤": "bed", "🎬": "clapperboard", "🪙": "shopping-bag", "💰": "coins", "🎁": "gift", "🗝": "key-round", "🍖": "utensils", "👊": "swords", "🫳": "hand", "🧭": "compass", "🪑": "armchair", "🎯": "target", "⚠": "triangle-alert", "📊": "chart-column", "☠": "skull", "📍": "map-pin", "⏱": "timer", "🔝": "arrow-up-to-line", "🔚": "arrow-down-to-line", "📡": "radio", "🏷": "tag", "👁": "eye", "🏞": "mountain", "💾": "save", "⏪": "rewind" };
 const EMOJI_RE = new RegExp(`(?:${Object.keys(EMOJI_ICON).join("|")})\uFE0F?`, "gu");
 const SVG_NS = "http://www.w3.org/2000/svg";
 function icon(e, name = EMOJI_ICON[e.replace("\uFE0F", "")]) { // name: another icon for the same emoji (the prompt's \uD83E\uDDFE)
@@ -1353,9 +1382,9 @@ function stepper(key, min, max, def, after, step = 0.1) {
 stepper("fs", 0.7, 1.6, 1, () => { layout(); updatePosition(); });
 stepper("sky", 0, 1, 0.7);
 stepper("cw", 0.25, 0.6, 0.4, () => { layout(); updatePosition(); }, 0.05);
-// ☰ Live history: how many of the newest events Live loads. 300 in game (Magelight's browser), all elsewhere; each browser
+// ☰ Live history: how many of the newest events Live loads. 100 in game (Magelight's browser), all elsewhere; each browser
 // keeps its own. Changed while Live shows, Live loads again.
-const LIVE_STEPS = [100, 300, 1000, 3000, Infinity], LIVE_DEF = SERVE ? 300 : Infinity;
+const LIVE_STEPS = [100, 300, 1000, 3000, Infinity], LIVE_DEF = SERVE ? 100 : Infinity;
 let liveMax = LIVE_STEPS.includes(+localStorage["snev.livemax"]) ? +localStorage["snev.livemax"] : LIVE_DEF; // saved only when changed, as the others
 {
   const row = document.querySelector("[data-step=livemax]"), [down, up] = row.querySelectorAll("button"), say = n => n === Infinity ? "all" : n.toLocaleString();
@@ -1702,9 +1731,16 @@ function promptBtn(x) {
 // SkyrimNet's live log (since launch, has token counts) plus, under serve.py, the prompt log files on disk: tens of MB,
 // so fetched once per modlist and again only for something newer than the last fetch (t, in ms). list: null if neither answers.
 let reqLog = null;
+// The prompt log is tens of MB to fetch and index, and a page opening is busy enough without it: what only marks cards and
+// lines (markInputs, markActions) waits for logSoon, LOG_WAIT ms after the first cards are in, or a 🧾 opened before that.
+const LOG_WAIT = SERVE ? 5000 : 1500;
+let logOpen;
+const logSoon = new Promise(r => { logOpen = r; });
+logSoon.then(() => { laps.asked ??= (performance.now() / 1000).toFixed(1); }); // ⏱ the prompt log's time counts from here
 function requestLog(t) {
+  if (t !== -1) logOpen(); // a 🧾 wants it now
   if (reqLog && reqLog.key === mlq() && t < reqLog.at) return reqLog;
-  const sources = [fetch(`${HOST}/logs?api=requests&limit=500`, { cache: "no-store" }).then(r => r.json()).then(d => d.requests || [])];
+  const sources = [fetch(`${HOST}/logs?api=requests&limit=500`, snOpts()).then(r => r.json()).then(d => d.requests || [])];
   if (LOCAL) sources.push(fetch(local(`/local/requests?${mlq()}`)).then(r => r.json()));
   const unesc = s => (s || "").replace(/\\n/g, " ").replace(/\\"/g, '"');
   const list = Promise.allSettled(sources).then(got => {
@@ -1784,6 +1820,7 @@ function countActs() {
 const ACTION_LINE = /^[ \t]*ACTION:[ \t]*([A-Za-z]+(?:_[A-Za-z]+)*)[ \t]*(?:PARAMS:[ \t]*(\{.*\}))?[ \t]*$/m;
 const NOT_AN_ACTION = /^(None|CategoryName|[a-z]+)$/;
 async function markActions() {
+  await logSoon;
   const log = requestLog(-1), reqs = await log.list;
   if (!reqs || (reqLog && log !== reqLog)) return;
   const lines = rows.filter(r => /^dialogue/.test(r.e.type || "") && !/^dialogue_player/.test(r.e.type) && !GAME_LINE.test(r.e.type) && r.e.localTime);
@@ -1881,11 +1918,11 @@ function sceneShot(desc) {
 }
 let lastScene = null;
 async function grabScene() { // live only: called after each poll
-  const list = async () => (await (await fetch(`${HOST}/omnisight?api=list&type=scene&limit=1`, { cache: "no-store" })).json()).screenshots?.[0];
+  const list = async () => (await (await fetch(`${HOST}/omnisight?api=list&type=scene&limit=1`, snOpts())).json()).screenshots?.[0];
   try {
     const s = await list();
     if (!s?.description || s.captureTimestampLocal === lastScene) return;
-    const blob = await (await fetch(`${HOST}/omnisight?api=image&id=0&t=${s.captureTimestampLocal}`, { cache: "no-store" })).blob();
+    const blob = await (await fetch(`${HOST}/omnisight?api=image&id=0&t=${s.captureTimestampLocal}`, snOpts())).blob();
     if ((await list())?.captureTimestampLocal !== s.captureTimestampLocal) return; // a newer one came in between: next poll
     lastScene = s.captureTimestampLocal;
     const db = await SCENE_DB;
@@ -2053,8 +2090,10 @@ function promptSections(r) {
   return r.secs = ms.map(m => typeof m.content === "string" ? m.content : (m.content || []).map(c => c?.text || "").join("\n\n")).flatMap(sections);
 }
 async function markInputs() {
+  await logSoon;
   const log = requestLog(-1), reqs = await log.list; // whatever log there is
   if (reqLog && log !== reqLog) return; // a newer fetch will mark them
+  lap("log");
   // ponytail: a numbered leftover (openrouter_input.log.01, from an older SkyrimNet) isn't part of its rotation, so it doesn't move the cut
   const kept = (reqs || []).filter(r => !/\.log\.\d+$/.test(r.source || ""));
   cutT = kept.length ? kept.reduce((a, r) => Math.min(a, +r.request_timestamp_unix), Infinity) : null;
@@ -2607,6 +2646,7 @@ async function loadMemories(g) {
   const head = t => flat(diaryText(t)).slice(0, 80), written = new Set(diaries.map(d => head(d.content)));
   mems = mems.filter(m => diaryText(m.content) === m.content || !head(m.content) || !written.has(head(m.content)));
   renderSide();
+  if (lap("cards")) setTimeout(logOpen, LOG_WAIT); // the first cards are in: the prompt log a little later
   markInputs();
   markActions();
 }
@@ -3120,7 +3160,21 @@ let archive = "", gen = 0, timer, fallback = null; // fallback: the newest playt
 // ML: the modlist picked in History; LIVE_ML: the one being played (serve.py's pick: written to last). Live always reads LIVE_ML.
 let ML = "", LIVE_ML = "";
 const mlq = () => "ml=" + encodeURIComponent(archive ? ML : LIVE_ML);
-function start() { clearTimeout(timer); reset(); document.body.classList.toggle("history", !!archive); poll(++gen); }
+// Live: the context column's cards come from SkyrimNet's database, which SkyrimNet can't save to while serve.py reads it
+// ("database is locked"). So they're read at most every CARDS_MS, never two reads at once, and once more after the last change.
+const CARDS_MS = 30000;
+let cardsAt = 0, cardsBusy = false, cardsLater = 0;
+function liveCards(g) {
+  clearTimeout(cardsLater);
+  const wait = cardsAt + CARDS_MS - Date.now();
+  if (cardsBusy || wait > 0) { cardsLater = setTimeout(() => g === gen && liveCards(g), Math.max(wait, 1000)); return; }
+  cardsBusy = true;
+  cardsAt = Date.now();
+  $("mreload").classList.add("busy");
+  loadMemories(g).finally(() => { cardsBusy = false; $("mreload").classList.remove("busy"); });
+}
+$("mreload").addEventListener("click", () => { if (!archive && !fallback) { cardsAt = 0; liveCards(gen); } }); // 🔃 now, not in up to 30 s
+function start() { clearTimeout(timer); clearTimeout(cardsLater); cardsAt = 0; reset(); document.body.classList.toggle("history", !!archive); poll(++gen); }
 
 async function poll(g) {
   try {
@@ -3135,22 +3189,27 @@ async function poll(g) {
       setLiveDown(false);
       return;
     }
-    const events = maxId < 0 ? await fetchAll()
-      : (await (await fetch(`${HOST}/?api=recent-events&count=${POLL_COUNT}`, { cache: "no-store" })).json()).events || [];
+    const first = maxId < 0, events = first ? await fetchAll()
+      : (await snJson(`${HOST}/?api=recent-events&count=${POLL_COUNT}`)).events || [];
     if (g !== gen) return;
     if (fallback) return start(); // the game is back: from the newest playthrough to the live feed
     // Newest id went backwards: another save or playthrough was loaded, so start over.
     // ponytail: misses a switch to a save whose newest id is higher; compare first-event ids if that bites.
     if (events.length && maxId >= 0 && Math.max(...events.map(e => e.id)) < maxId) return start();
-    if (ingest(events)) loadMemories(g);
+    if (first) lap("events");
+    if (ingest(events)) liveCards(g); // the first load at once, then at most every 30 s
+    if (first) lap("drawn");
     grabScene(); // 👁️ keep SkyrimNet's newest scene picture, which it keeps nowhere
     $("dot").className = "dot ok";
     $("dot").title = "live";
+    liveErr = "";
     setLiveDown(false);
-  } catch {
+  } catch (e) {
     if (g !== gen) return;
+    liveErr = `${HOST}: ${e?.message || e}`;
     $("dot").className = "dot"; // game closed or server not up yet; keep trying
     $("dot").title = "not connected";
+    nextHost(); // the next poll tries SkyrimNet's other address
     setLiveDown(true);
     if (LOCAL && maxId < 0 && !fallback) await showNewest(g);
   }
@@ -3183,7 +3242,7 @@ function setLiveDown(down) {
   $("ptwrap")?.classList.toggle("down", down);
   $("ptwrap")?.classList.toggle("up", !down && !archive && !fallback); // green: the live game, not history
   const w = $("ptwrap");
-  if (w) { w.dataset.tip ??= w.title; w.title = fallback ? `No game running: showing ${LIVE_ML}'s newest playthrough (${fallback.player || "?"}, played until ${new Date(fallback.modified * 1000).toLocaleString()}). The live feed comes back by itself when the game starts.` : w.dataset.tip; }
+  if (w) { w.dataset.tip ??= w.title; w.title = fallback ? `No game running: showing ${LIVE_ML}'s newest playthrough (${fallback.player || "?"}, played until ${new Date(fallback.modified * 1000).toLocaleString()}). The live feed comes back by itself when the game starts.${liveErr ? `\n\nLast try: ${liveErr}` : ""}` : w.dataset.tip; }
   const o = $("pt")?.querySelector("option[value='']");
   if (o) o.textContent = liveText();
 }

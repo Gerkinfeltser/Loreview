@@ -2,6 +2,18 @@
 
 What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
 
+## Unreleased
+
+- 🎮 Loreview is listed in Magelight's mod list (Magelight 1.11.0 or newer: its toggle key, Page Up, opens the list), with its own icon, so you can open it there as well as with F7.
+- 🏷️ 0.3.6-rc3
+- 🎮 Live opens faster, in game above all: the chat and cards come first, and the prompt log (tens of MB, for 🧾's greying, 🎯 and the 👁️ cards) a few seconds later, or at once when you open a 🧾. In game, ☰ Live history now starts at 100 events (it was 300). loreview.bat's window says how long each step of the first load took (⏱).
+- 🏷️ 0.3.6-rc2
+- 🎮 In game, Live works through loreview.bat even when Magelight's browser sends no Origin: loreview.bat recognised the in-game view only by an Origin it doesn't always send, and refused its live-feed requests. The window now shows what the in-game browser sends, and says when it refuses a request.
+- 🏷️ 0.3.6-rc1
+- 🎮 In game, Live reaches SkyrimNet through loreview.bat on either address (IPv4 or IPv6), never through a system proxy. loreview.bat's window says which address answered, or why SkyrimNet didn't, and the "no game running" tooltip shows the page's last error.
+- 📡 Live no longer makes SkyrimNet fail to save ("database is locked while executing COMMIT"): while you play, loreview.bat reads SkyrimNet's database at most every 30 seconds, briefly, instead of after every new line. Memories, diaries and other cards in the context column catch up within 30 seconds, or at once with 🔃 at the top of the column.
+- 📡 Live updates again on PCs where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`): the page tries both addresses, and in game it reads the live feed through loreview.bat. Before, Live said "no game running" and only caught up when you switched views.
+
 ## v0.3.5
 
 Pre-release. Install `Loreview-0.3.5.zip` as a mod (MO2: drag it in; Vortex: its Mods page) and start `loreview.bat` from the mod's folder. In game with [Magelight UI](https://github.com/Severause/MagelightUI) 1.9.0 or newer, F7 opens it over the game. Needs Python 3. See the [README](https://github.com/Gerkinfeltser/Loreview#readme). Updating from 0.3.0: install it over the old one (MO2: *Replace*); your settings stay where they are.
