@@ -1,9 +1,10 @@
 # Changelog
 
-What changed for someone using the page, newest first. The README describes how everything works now; the git log has the detail.
+What changed for someone using the page, newest first. The [guide](docs/GUIDE.md) describes how everything works now; the git log has the detail.
 
 ## Unreleased
 
+- 📜 The README is short now: what Loreview is, installing, starting it, in game and troubleshooting. Every button and setting is in the new guide (`docs/GUIDE.md`, linked from ℹ️ About), and data sources, settings, LAN and the command line in `docs/HOW_IT_WORKS.md`.
 - 🎮 Loreview is listed in Magelight's mod list (Magelight 1.11.0 or newer: its toggle key, Page Up, opens the list), with its own icon, so you can open it there as well as with F7.
 - 🏷️ 0.3.6-rc3
 - 🎮 Live opens faster, in game above all: the chat and cards come first, and the prompt log (tens of MB, for 🧾's greying, 🎯 and the 👁️ cards) a few seconds later, or at once when you open a 🧾. In game, ☰ Live history now starts at 100 events (it was 300). loreview.bat's window says how long each step of the first load took (⏱).
