@@ -2,18 +2,23 @@
 
 What changed for someone using the page, newest first. The [guide](docs/GUIDE.md) describes how everything works now; the git log has the detail.
 
-## Unreleased
+## v0.3.6
 
-- 📜 The README is short now: what Loreview is, installing, starting it, in game and troubleshooting. Every button and setting is in the new guide (`docs/GUIDE.md`, linked from ℹ️ About), and data sources, settings, LAN and the command line in `docs/HOW_IT_WORKS.md`.
-- 🎮 Loreview is listed in Magelight's mod list (Magelight 1.11.0 or newer: its toggle key, Page Up, opens the list), with its own icon, so you can open it there as well as with F7.
-- 🏷️ 0.3.6-rc3
-- 🎮 Live opens faster, in game above all: the chat and cards come first, and the prompt log (tens of MB, for 🧾's greying, 🎯 and the 👁️ cards) a few seconds later, or at once when you open a 🧾. In game, ☰ Live history now starts at 100 events (it was 300). loreview.bat's window says how long each step of the first load took (⏱).
-- 🏷️ 0.3.6-rc2
-- 🎮 In game, Live works through loreview.bat even when Magelight's browser sends no Origin: loreview.bat recognised the in-game view only by an Origin it doesn't always send, and refused its live-feed requests. The window now shows what the in-game browser sends, and says when it refuses a request.
-- 🏷️ 0.3.6-rc1
-- 🎮 In game, Live reaches SkyrimNet through loreview.bat on either address (IPv4 or IPv6), never through a system proxy. loreview.bat's window says which address answered, or why SkyrimNet didn't, and the "no game running" tooltip shows the page's last error.
-- 📡 Live no longer makes SkyrimNet fail to save ("database is locked while executing COMMIT"): while you play, loreview.bat reads SkyrimNet's database at most every 30 seconds, briefly, instead of after every new line. Memories, diaries and other cards in the context column catch up within 30 seconds, or at once with 🔃 at the top of the column.
-- 📡 Live updates again on PCs where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`): the page tries both addresses, and in game it reads the live feed through loreview.bat. Before, Live said "no game running" and only caught up when you switched views.
+Pre-release. Install `Loreview-0.3.6.zip` as a mod (MO2: drag it in; Vortex: its Mods page) and start `loreview.bat` from the mod's folder. In game with [Magelight UI](https://github.com/Severause/MagelightUI) 1.9.0 or newer, F7 opens it over the game. Needs Python 3. See the [README](https://github.com/Gerkinfeltser/Loreview#readme). Updating from 0.3.5: install it over the old one (MO2: *Replace*); your settings stay where they are.
+
+### Highlights
+
+- 📡 **Live works on more PCs:** where SkyrimNet answers only on IPv6 (its dashboard opens at `localhost:8080` but not `127.0.0.1:8080`), Live updates by itself again, in your browser and in game, instead of saying "no game running" and catching up only when you switched views.
+- 💾 **Far fewer "database is locked" errors:** while you play, loreview.bat reads SkyrimNet's database at most every 30 seconds, briefly, instead of after every new line, which made SkyrimNet fail to save some lines and memories.
+- 🎮 **Faster in game:** the chat and cards come first and the prompt log a few seconds later (or at once when you open a 🧾), and Live loads the newest 100 events there at first instead of 300.
+
+### New
+
+- **In game:** Loreview is listed in Magelight's mod list, with its own icon (Magelight 1.11.0 or newer: its toggle key, Page Up, opens the list), as well as opening with F7.
+- **In game:** Live reads SkyrimNet's feed through loreview.bat, which reaches it on either address and never through a system proxy.
+- **Context column:** in Live, the cards refresh by themselves at most every 30 seconds; 🔃 at the top of the column reloads them now.
+- **loreview.bat & LAN:** the window says which address SkyrimNet answered on (or why it didn't), when it refuses a request from the in-game view and what that view's browser sent, and how long each step of the first Live load took (⏱). The "no game running" tooltip shows the page's last error.
+- **Docs:** the README is short now (install, start, in game, troubleshooting), with every button and setting in the new [guide](https://github.com/Gerkinfeltser/Loreview/blob/main/docs/GUIDE.md) and the technical notes in [How it works](https://github.com/Gerkinfeltser/Loreview/blob/main/docs/HOW_IT_WORKS.md). ℹ️ About links to the guide.
 
 ## v0.3.5
 
